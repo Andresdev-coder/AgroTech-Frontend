@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { inventarioService } from "../services/inventarioService";
+import { lotesService } from "../services/lotesService";
 
 export default function Inventario() {
   const [insumos, setInsumos] = useState([]);
@@ -27,6 +28,19 @@ export default function Inventario() {
     categoria: "Fertilizantes",
     stock_minimo: "",
     unidad_medida: "kg",
+  });
+
+  // Estados para el Modal de Lotes
+  const [isLotesModalOpen, setIsLotesModalOpen] = useState(false);
+  const [productoSeleccionado, setProductoSeleccionado] = useState(null);
+  const [lotes, setLotes] = useState([]);
+  const [loadingLotes, setLoadingLotes] = useState(false);
+
+  // Estado para el formulario de nuevo lote
+  const [nuevoLote, setNuevoLote] = useState({
+    codigo_lote: "",
+    cantidad_inicial: "",
+    fecha_vencimiento: "",
   });
 
   // Cargar datos reales desde la API
@@ -81,6 +95,57 @@ export default function Inventario() {
       alert("Hubo un error al registrar el insumo. Verifica la consola.");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  // Función para abrir el modal y cargar los lotes del producto seleccionado
+  const handleAbrirLotes = async (producto) => {
+    setProductoSeleccionado(producto);
+    setIsLotesModalOpen(true);
+    setLoadingLotes(true);
+    try {
+      // Usamos producto.id que es como viene mapeado en tu tabla
+      const data = await lotesService.getLotesPorProducto(producto.id);
+      setLotes(data);
+    } catch (error) {
+      alert("Error al cargar los lotes del producto.");
+    } finally {
+      setLoadingLotes(false);
+    }
+  };
+
+  // Función para registrar un lote desde el formulario del modal
+  const handleGuardarLote = async (e) => {
+    e.preventDefault();
+
+    const loteData = {
+      codigo_lote: nuevoLote.codigo_lote,
+      cantidad_inicial: parseInt(nuevoLote.cantidad_inicial),
+      fecha_vencimiento: nuevoLote.fecha_vencimiento,
+      id_producto: productoSeleccionado.id,
+    };
+
+    try {
+      await lotesService.crearLote(loteData);
+      alert("Lote registrado con éxito.");
+
+      // Limpiar formulario de lote
+      setNuevoLote({
+        codigo_lote: "",
+        cantidad_inicial: "",
+        fecha_vencimiento: "",
+      });
+
+      // Recargar la lista de lotes en el modal
+      const data = await lotesService.getLotesPorProducto(
+        productoSeleccionado.id,
+      );
+      setLotes(data);
+
+      // Refrescar el inventario general para actualizar el Stock Actual acumulado
+      await cargarInventario();
+    } catch (error) {
+      alert(error.response?.data?.detail || "Error al registrar el lote.");
     }
   };
 
@@ -300,7 +365,11 @@ export default function Inventario() {
                       </span>
                     </td>
                     <td className="py-3.5 px-5 text-center">
-                      <button className="text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:underline bg-transparent border-0 cursor-pointer transition">
+                      {/* Corregido de 'item' a 'insumo' */}
+                      <button
+                        onClick={() => handleAbrirLotes(insumo)}
+                        className="text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:underline bg-transparent border-0 cursor-pointer transition"
+                      >
                         Gestionar Lotes
                       </button>
                     </td>
@@ -325,15 +394,12 @@ export default function Inventario() {
       {/* MODAL INTERACTIVO: REGISTRAR NUEVO INSUMO */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Fondo traslúcido difuminado */}
           <div
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity animate-fade-in"
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
             onClick={() => !isSubmitting && setIsModalOpen(false)}
           />
 
-          {/* Contenedor del Formulario */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-xl max-w-md w-full overflow-hidden relative z-10 animate-scale-in">
-            {/* Encabezado del Modal */}
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <div>
                 <h2 className="text-base font-black text-slate-800 tracking-tight">
@@ -352,7 +418,6 @@ export default function Inventario() {
               </button>
             </div>
 
-            {/* Formulario */}
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
               <div>
                 <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
@@ -424,7 +489,6 @@ export default function Inventario() {
                 />
               </div>
 
-              {/* Acciones del Formulario */}
               <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
                 <button
                   type="button"
@@ -450,6 +514,184 @@ export default function Inventario() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================ */}
+      {/* NUEVO MODAL INTERACTIVO: GESTIÓN DE LOTES (SENA AGROTECH)     */}
+      {/* ============================================================ */}
+      {isLotesModalOpen && productoSeleccionado && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          {/* Fondo difuminado */}
+          <div
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+            onClick={() => !loadingLotes && setIsLotesModalOpen(false)}
+          />
+
+          {/* Contenedor Panel de Dos Columnas */}
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-2xl max-w-4xl w-full max-h-[85vh] flex flex-col relative z-10 overflow-hidden animate-scale-in">
+            {/* Cabecera del Modal */}
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+              <div>
+                <h2 className="text-base font-black text-slate-800 tracking-tight">
+                  Trazabilidad de Lotes: {productoSeleccionado.nombre}
+                </h2>
+                <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                  Categoría: {productoSeleccionado.categoria} | Unidad:{" "}
+                  {productoSeleccionado.unidad_medida}
+                </p>
+              </div>
+              <button
+                onClick={() => setIsLotesModalOpen(false)}
+                className="p-1 rounded-lg hover:bg-slate-200/60 text-slate-400 hover:text-slate-600 transition cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Contenido en Rejilla */}
+            <div className="p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-5 gap-6">
+              {/* Columna Izquierda: Formulario de Entrada */}
+              <div className="md:col-span-2 bg-slate-50/75 border border-slate-100 p-4 rounded-xl h-fit">
+                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 select-none">
+                  Registrar Nueva Entrada
+                </h3>
+                <form onSubmit={handleGuardarLote} className="space-y-3.5">
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                      Código de Lote
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ej. LOT-NPK-01"
+                      className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500 text-slate-700 placeholder-slate-400 transition"
+                      value={nuevoLote.codigo_lote}
+                      onChange={(e) =>
+                        setNuevoLote({
+                          ...nuevoLote,
+                          codigo_lote: e.target.value.toUpperCase(),
+                        })
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                      Cantidad Inicial ({productoSeleccionado.unidad_medida})
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      placeholder="Ej. 120"
+                      className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500 text-slate-700 placeholder-slate-400 transition"
+                      value={nuevoLote.cantidad_inicial}
+                      onChange={(e) =>
+                        setNuevoLote({
+                          ...nuevoLote,
+                          cantidad_inicial: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                      Fecha de Vencimiento
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500 text-slate-600 transition"
+                      value={nuevoLote.fecha_vencimiento}
+                      onChange={(e) =>
+                        setNuevoLote({
+                          ...nuevoLote,
+                          fecha_vencimiento: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition shadow-xs cursor-pointer text-center"
+                  >
+                    + Registrar Entrada
+                  </button>
+                </form>
+              </div>
+
+              {/* Columna Derecha: Historial y Stock Actual en Bodega */}
+              <div className="md:col-span-3 flex flex-col">
+                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 select-none">
+                  Lotes en Existencia
+                </h3>
+
+                {loadingLotes ? (
+                  <div className="flex flex-col items-center justify-center py-12 gap-2 text-slate-400">
+                    <Loader2 className="h-5 w-5 text-emerald-600 animate-spin" />
+                    <span className="text-xs font-medium">
+                      Cargando trazabilidad...
+                    </span>
+                  </div>
+                ) : lotes.length === 0 ? (
+                  <div className="text-center py-12 border border-dashed border-slate-200 rounded-xl bg-slate-200/10">
+                    <p className="text-xs text-slate-400 font-medium italic">
+                      No hay lotes activos ni registrados para este insumo.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto border border-slate-100 rounded-xl shadow-xs max-h-[45vh] overflow-y-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="bg-slate-50/75 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider sticky top-0 bg-white">
+                          <th className="py-2.5 px-4">Código</th>
+                          <th className="py-2.5 px-4">Cant. Inicial</th>
+                          <th className="py-2.5 px-4 text-right">
+                            Stock Disp.
+                          </th>
+                          <th className="py-2.5 px-4 text-center">Vence</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50 text-slate-600 font-medium">
+                        {lotes.map((lote) => (
+                          <tr
+                            key={lote.id_lote || lote.id}
+                            className="hover:bg-slate-50/50 transition"
+                          >
+                            <td className="py-2.5 px-4 font-mono font-bold text-slate-800">
+                              {lote.codigo_lote}
+                            </td>
+                            <td className="py-2.5 px-4 text-slate-400">
+                              {lote.cantidad_inicial}{" "}
+                              {productoSeleccionado.unidad_medida}
+                            </td>
+                            <td className="py-2.5 px-4 text-right font-bold text-slate-800">
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded-md text-[10px] ${
+                                  lote.cantidad_actual === 0
+                                    ? "bg-red-50 text-red-500"
+                                    : "bg-emerald-50 text-emerald-600"
+                                }`}
+                              >
+                                {lote.cantidad_actual?.toLocaleString()}{" "}
+                                {productoSeleccionado.unidad_medida}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-4 text-center text-slate-500 text-[11px]">
+                              {lote.fecha_vencimiento}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
