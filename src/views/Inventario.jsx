@@ -9,9 +9,11 @@ import {
   FileSpreadsheet,
   Loader2,
   X,
+  ArrowDownRight, // Nuevo icono para el botón de salida
 } from "lucide-react";
 import { inventarioService } from "../services/inventarioService";
 import { lotesService } from "../services/lotesService";
+import { movimientosService } from "../services/movimientosService"; // Importamos tu nuevo servicio
 
 export default function Inventario() {
   const [insumos, setInsumos] = useState([]);
@@ -36,11 +38,22 @@ export default function Inventario() {
   const [lotes, setLotes] = useState([]);
   const [loadingLotes, setLoadingLotes] = useState(false);
 
-  // Estado para el formulario de nuevo lote
+  // Estado para controlar la pestaña activa de la columna izquierda (Entradas vs Salidas)
+  const [activeTab, setActiveTab] = useState("entrada"); // Puede ser 'entrada' o 'salida'
+
+  // Estado para el formulario de nuevo lote (Entrada)
   const [nuevoLote, setNuevoLote] = useState({
     codigo_lote: "",
     cantidad_inicial: "",
     fecha_vencimiento: "",
+  });
+
+  // Estado para el formulario de salida/movimiento
+  const [nuevaSalida, setNuevaSalida] = useState({
+    id_lote: "",
+    cantidad_retirada: "",
+    destino: "",
+    encargado: "",
   });
 
   // Cargar datos reales desde la API
@@ -79,7 +92,6 @@ export default function Inventario() {
       setIsSubmitting(true);
       await inventarioService.createInsumo(nuevoInsumo);
 
-      // Resetear estado del formulario y cerrar modal
       setNuevoInsumo({
         nombre: "",
         categoria: "Fertilizantes",
@@ -87,8 +99,6 @@ export default function Inventario() {
         unidad_medida: "kg",
       });
       setIsModalOpen(false);
-
-      // Recargar la tabla con la nueva data integrada
       await cargarInventario();
     } catch (error) {
       console.error("Error al registrar el insumo:", error);
@@ -103,8 +113,8 @@ export default function Inventario() {
     setProductoSeleccionado(producto);
     setIsLotesModalOpen(true);
     setLoadingLotes(true);
+    setActiveTab("entrada"); // Reiniciar siempre a la pestaña de entradas
     try {
-      // Usamos producto.id que es como viene mapeado en tu tabla
       const data = await lotesService.getLotesPorProducto(producto.id);
       setLotes(data);
     } catch (error) {
@@ -129,23 +139,59 @@ export default function Inventario() {
       await lotesService.crearLote(loteData);
       alert("Lote registrado con éxito.");
 
-      // Limpiar formulario de lote
       setNuevoLote({
         codigo_lote: "",
         cantidad_inicial: "",
         fecha_vencimiento: "",
       });
 
-      // Recargar la lista de lotes en el modal
       const data = await lotesService.getLotesPorProducto(
         productoSeleccionado.id,
       );
       setLotes(data);
-
-      // Refrescar el inventario general para actualizar el Stock Actual acumulado
       await cargarInventario();
     } catch (error) {
       alert(error.response?.data?.detail || "Error al registrar el lote.");
+    }
+  };
+
+  // Función para registrar la salida de stock de un lote
+  const handleRegistrarSalida = async (e) => {
+    e.preventDefault();
+
+    if (
+      !nuevaSalida.id_lote ||
+      !nuevaSalida.cantidad_retirada ||
+      !nuevaSalida.destino ||
+      !nuevaSalida.encargado
+    ) {
+      alert("Todos los campos son obligatorios para registrar la salida.");
+      return;
+    }
+
+    try {
+      await movimientosService.registrarSalida(nuevaSalida);
+      alert("Salida registrada y stock actualizado con éxito.");
+
+      // Limpiar formulario de salida
+      setNuevaSalida({
+        id_lote: "",
+        cantidad_retirada: "",
+        destino: "",
+        encargado: "",
+      });
+
+      // Recargar de manera reactiva el modal y el inventario global
+      setLoadingLotes(true);
+      const data = await lotesService.getLotesPorProducto(
+        productoSeleccionado.id,
+      );
+      setLotes(data);
+      await cargarInventario();
+    } catch (error) {
+      alert(error || "Error al procesar la salida del insumo.");
+    } finally {
+      setLoadingLotes(false);
     }
   };
 
@@ -162,7 +208,6 @@ export default function Inventario() {
     return cumpleBusqueda && cumpleCategoria && cumpleEstado;
   });
 
-  // Métricas rápidas
   const totalInsumos = insumos.length;
   const enAlerta = insumos.filter((i) => i.estado === "Alerta").length;
   const enCritico = insumos.filter((i) => i.estado === "Crítico").length;
@@ -194,7 +239,7 @@ export default function Inventario() {
         </div>
       </div>
 
-      {/* Mini KPIs de Contexto */}
+      {/* Mini KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-4">
           <div className="h-10 w-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
@@ -365,7 +410,6 @@ export default function Inventario() {
                       </span>
                     </td>
                     <td className="py-3.5 px-5 text-center">
-                      {/* Corregido de 'item' a 'insumo' */}
                       <button
                         onClick={() => handleAbrirLotes(insumo)}
                         className="text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:underline bg-transparent border-0 cursor-pointer transition"
@@ -391,14 +435,13 @@ export default function Inventario() {
         </div>
       </div>
 
-      {/* MODAL INTERACTIVO: REGISTRAR NUEVO INSUMO */}
+      {/* MODAL: REGISTRAR NUEVO INSUMO */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
             onClick={() => !isSubmitting && setIsModalOpen(false)}
           />
-
           <div className="bg-white rounded-2xl border border-slate-100 shadow-xl max-w-md w-full overflow-hidden relative z-10 animate-scale-in">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <div>
@@ -519,17 +562,15 @@ export default function Inventario() {
       )}
 
       {/* ============================================================ */}
-      {/* NUEVO MODAL INTERACTIVO: GESTIÓN DE LOTES (SENA AGROTECH)     */}
+      {/* MODAL INTERACTIVO: GESTIÓN DE LOTES (CON ENTRADAS Y SALIDAS) */}
       {/* ============================================================ */}
       {isLotesModalOpen && productoSeleccionado && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Fondo difuminado */}
           <div
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
             onClick={() => !loadingLotes && setIsLotesModalOpen(false)}
           />
 
-          {/* Contenedor Panel de Dos Columnas */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-2xl max-w-4xl w-full max-h-[85vh] flex flex-col relative z-10 overflow-hidden animate-scale-in">
             {/* Cabecera del Modal */}
             <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
@@ -552,79 +593,220 @@ export default function Inventario() {
 
             {/* Contenido en Rejilla */}
             <div className="p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-5 gap-6">
-              {/* Columna Izquierda: Formulario de Entrada */}
-              <div className="md:col-span-2 bg-slate-50/75 border border-slate-100 p-4 rounded-xl h-fit">
-                <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 select-none">
-                  Registrar Nueva Entrada
-                </h3>
-                <form onSubmit={handleGuardarLote} className="space-y-3.5">
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                      Código de Lote
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Ej. LOT-NPK-01"
-                      className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500 text-slate-700 placeholder-slate-400 transition"
-                      value={nuevoLote.codigo_lote}
-                      onChange={(e) =>
-                        setNuevoLote({
-                          ...nuevoLote,
-                          codigo_lote: e.target.value.toUpperCase(),
-                        })
-                      }
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                      Cantidad Inicial ({productoSeleccionado.unidad_medida})
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min="1"
-                      placeholder="Ej. 120"
-                      className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500 text-slate-700 placeholder-slate-400 transition"
-                      value={nuevoLote.cantidad_inicial}
-                      onChange={(e) =>
-                        setNuevoLote({
-                          ...nuevoLote,
-                          cantidad_inicial: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                      Fecha de Vencimiento
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500 text-slate-600 transition"
-                      value={nuevoLote.fecha_vencimiento}
-                      onChange={(e) =>
-                        setNuevoLote({
-                          ...nuevoLote,
-                          fecha_vencimiento: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-
+              {/* Columna Izquierda Dinámica: Formulario de Entrada o Salida */}
+              <div className="md:col-span-2 bg-slate-50/75 border border-slate-100 p-4 rounded-xl h-fit flex flex-col">
+                {/* Selector de Pestañas (Tabs) con estética de AgroTech */}
+                <div className="flex bg-slate-200/60 p-1 rounded-xl mb-4 text-xs font-bold">
                   <button
-                    type="submit"
-                    className="w-full py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition shadow-xs cursor-pointer text-center"
+                    type="button"
+                    onClick={() => setActiveTab("entrada")}
+                    className={`flex-1 py-1.5 rounded-lg transition-all text-center cursor-pointer ${
+                      activeTab === "entrada"
+                        ? "bg-white text-emerald-600 shadow-xs"
+                        : "text-slate-500 hover:text-slate-700"
+                    }`}
                   >
-                    + Registrar Entrada
+                    + Entrada
                   </button>
-                </form>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("salida")}
+                    className={`flex-1 py-1.5 rounded-lg transition-all text-center cursor-pointer ${
+                      activeTab === "salida"
+                        ? "bg-white text-amber-600 shadow-xs"
+                        : "text-slate-500 hover:text-slate-700"
+                    }`}
+                  >
+                    - Registrar Salida
+                  </button>
+                </div>
+
+                {/* PESTAÑA A: FORMULARIO DE NUEVA ENTRADA */}
+                {activeTab === "entrada" && (
+                  <>
+                    <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 select-none">
+                      Registrar Nueva Entrada
+                    </h3>
+                    <form onSubmit={handleGuardarLote} className="space-y-3.5">
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                          Código de Lote
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="Ej. LOT-NPK-01"
+                          className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500 text-slate-700 placeholder-slate-400 transition"
+                          value={nuevoLote.codigo_lote}
+                          onChange={(e) =>
+                            setNuevoLote({
+                              ...nuevoLote,
+                              codigo_lote: e.target.value.toUpperCase(),
+                            })
+                          }
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                          Cantidad Inicial ({productoSeleccionado.unidad_medida}
+                          )
+                        </label>
+                        <input
+                          type="number"
+                          required
+                          min="1"
+                          placeholder="Ej. 120"
+                          className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500 text-slate-700 placeholder-slate-400 transition"
+                          value={nuevoLote.cantidad_inicial}
+                          onChange={(e) =>
+                            setNuevoLote({
+                              ...nuevoLote,
+                              cantidad_inicial: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                          Fecha de Vencimiento
+                        </label>
+                        <input
+                          type="date"
+                          required
+                          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500 text-slate-600 transition"
+                          value={nuevoLote.fecha_vencimiento}
+                          onChange={(e) =>
+                            setNuevoLote({
+                              ...nuevoLote,
+                              fecha_vencimiento: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="w-full py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition shadow-xs cursor-pointer text-center"
+                      >
+                        + Registrar Entrada
+                      </button>
+                    </form>
+                  </>
+                )}
+
+                {/* PESTAÑA B: FORMULARIO DE CONSUMO/SALIDA */}
+                {activeTab === "salida" && (
+                  <>
+                    <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 select-none">
+                      Registrar Consumo de Bodega
+                    </h3>
+                    <form
+                      onSubmit={handleRegistrarSalida}
+                      className="space-y-3.5"
+                    >
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                          Seleccionar Lote de Origen
+                        </label>
+                        <select
+                          required
+                          value={nuevaSalida.id_lote}
+                          onChange={(e) =>
+                            setNuevaSalida({
+                              ...nuevaSalida,
+                              id_lote: e.target.value,
+                            })
+                          }
+                          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-amber-500 text-slate-600 transition"
+                        >
+                          <option value="">-- Elige un lote activo --</option>
+                          {lotes
+                            .filter((l) => l.cantidad_actual > 0) // Solo mostrar lotes con stock
+                            .map((l) => (
+                              <option
+                                key={l.id_lote || l.id}
+                                value={l.id_lote || l.id}
+                              >
+                                {l.codigo_lote} ({l.cantidad_actual}{" "}
+                                {productoSeleccionado.unidad_medida} disp.)
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                          Cantidad a Retirar (
+                          {productoSeleccionado.unidad_medida})
+                        </label>
+                        <input
+                          type="number"
+                          required
+                          min="1"
+                          placeholder="Ej. 10"
+                          className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-amber-500 text-slate-700 placeholder-slate-400 transition"
+                          value={nuevaSalida.cantidad_retirada}
+                          onChange={(e) =>
+                            setNuevaSalida({
+                              ...nuevaSalida,
+                              cantidad_retirada: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                          Destino / Uso del Insumo
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="Ej. Lote Sur - Cultivo Maíz"
+                          className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-amber-500 text-slate-700 placeholder-slate-400 transition"
+                          value={nuevaSalida.destino}
+                          onChange={(e) =>
+                            setNuevaSalida({
+                              ...nuevaSalida,
+                              destino: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                          Responsable / Operario
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          placeholder="Nombre del encargado"
+                          className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-amber-500 text-slate-700 placeholder-slate-400 transition"
+                          value={nuevaSalida.encargado}
+                          onChange={(e) =>
+                            setNuevaSalida({
+                              ...nuevaSalida,
+                              encargado: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="w-full py-2 text-xs font-bold text-white bg-amber-500 hover:bg-amber-600 rounded-lg transition shadow-xs cursor-pointer text-center uppercase tracking-wider"
+                      >
+                        📉 Confirmar Salida
+                      </button>
+                    </form>
+                  </>
+                )}
               </div>
 
-              {/* Columna Derecha: Historial y Stock Actual en Bodega */}
+              {/* Columna Derecha: Lotes en Existencia */}
               <div className="md:col-span-3 flex flex-col">
                 <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 select-none">
                   Lotes en Existencia
@@ -654,6 +836,7 @@ export default function Inventario() {
                             Stock Disp.
                           </th>
                           <th className="py-2.5 px-4 text-center">Vence</th>
+                          <th className="py-2.5 px-4 text-center">Acción</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-50 text-slate-600 font-medium">
@@ -683,6 +866,24 @@ export default function Inventario() {
                             </td>
                             <td className="py-2.5 px-4 text-center text-slate-500 text-[11px]">
                               {lote.fecha_vencimiento}
+                            </td>
+                            <td className="py-2.5 px-4 text-center">
+                              {/* Atajo rápido de UX: Si hacen clic aquí, abre directo la pestaña de salida con el lote precargado */}
+                              <button
+                                type="button"
+                                disabled={lote.cantidad_actual === 0}
+                                onClick={() => {
+                                  setActiveTab("salida");
+                                  setNuevaSalida((prev) => ({
+                                    ...prev,
+                                    id_lote: lote.id_lote || lote.id,
+                                  }));
+                                }}
+                                className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 hover:text-amber-700 bg-transparent border-0 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                              >
+                                <ArrowDownRight className="h-3 w-3" />
+                                Retirar
+                              </button>
                             </td>
                           </tr>
                         ))}
