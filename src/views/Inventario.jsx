@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { inventarioService } from "../services/inventarioService";
 import { lotesService } from "../services/lotesService";
-import { movimientosService } from "../services/movimientosService"; // Importamos tu nuevo servicio
+import { movimientosService } from "../services/movimientosService";
+import { toast } from "react-hot-toast";
 
 export default function Inventario() {
   const [insumos, setInsumos] = useState([]);
@@ -86,11 +87,19 @@ export default function Inventario() {
   // Enviar el formulario a la API (FastAPI)
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!nuevoInsumo.nombre || nuevoInsumo.stock_minimo === "") return;
+
+    // Validación preventiva en el front
+    if (!nuevoInsumo.nombre || nuevoInsumo.stock_minimo === "") {
+      toast.error("Por favor, completa todos los campos obligatorios."); // 👈 Reemplazo opcional de UX si quieres avisar al usuario
+      return;
+    }
 
     try {
       setIsSubmitting(true);
       await inventarioService.createInsumo(nuevoInsumo);
+
+      // 🌟 NOTIFICACIÓN DE ÉXITO: Aparece en verde inmediatamente
+      toast.success("¡Insumo registrado con éxito!");
 
       setNuevoInsumo({
         nombre: "",
@@ -102,7 +111,11 @@ export default function Inventario() {
       await cargarInventario();
     } catch (error) {
       console.error("Error al registrar el insumo:", error);
-      alert("Hubo un error al registrar el insumo. Verifica la consola.");
+
+      // 💥 NOTIFICACIÓN DE ERROR: Captura el error de FastAPI de forma limpia
+      const mensajeError =
+        error.response?.data?.detail || "Hubo un error al registrar el insumo.";
+      toast.error(mensajeError);
     } finally {
       setIsSubmitting(false);
     }
@@ -118,7 +131,7 @@ export default function Inventario() {
       const data = await lotesService.getLotesPorProducto(producto.id);
       setLotes(data);
     } catch (error) {
-      alert("Error al cargar los lotes del producto.");
+      toast.error("Error al cargar los lotes del producto.");
     } finally {
       setLoadingLotes(false);
     }
@@ -137,7 +150,7 @@ export default function Inventario() {
 
     try {
       await lotesService.crearLote(loteData);
-      alert("Lote registrado con éxito.");
+      toast.success("Lote registrado con éxito.");
 
       setNuevoLote({
         codigo_lote: "",
@@ -151,11 +164,12 @@ export default function Inventario() {
       setLotes(data);
       await cargarInventario();
     } catch (error) {
-      alert(error.response?.data?.detail || "Error al registrar el lote.");
+      const mensajeError =
+        error.response?.data?.detail || "Error al registrar el lote.";
+      toast.error(mensajeError);
     }
   };
 
-  // Función para registrar la salida de stock de un lote
   const handleRegistrarSalida = async (e) => {
     e.preventDefault();
 
@@ -165,15 +179,39 @@ export default function Inventario() {
       !nuevaSalida.destino ||
       !nuevaSalida.encargado
     ) {
-      alert("Todos los campos son obligatorios para registrar la salida.");
+      toast.error("Todos los campos son obligatorios.");
       return;
     }
 
-    try {
-      await movimientosService.registrarSalida(nuevaSalida);
-      alert("Salida registrada y stock actualizado con éxito.");
+    const loteSeleccionado = lotes.find(
+      (l) => (l.id_lote || l.id) == nuevaSalida.id_lote,
+    );
 
-      // Limpiar formulario de salida
+    if (
+      loteSeleccionado &&
+      Number(nuevaSalida.cantidad_retirada) > loteSeleccionado.cantidad_actual
+    ) {
+      // 👈 2. Tu validación preventiva elegante y SIN bloquear el navegador
+      toast.error(
+        `Stock Insuficiente: Solo quedan ${loteSeleccionado.cantidad_actual} kg disponibles.`,
+      );
+      return;
+    }
+
+    const salidaData = {
+      id_lote: parseInt(nuevaSalida.id_lote),
+      cantidad_retirada: parseInt(nuevaSalida.cantidad_retirada),
+      destino: nuevaSalida.destino,
+      encargado: nuevaSalida.encargado,
+    };
+
+    try {
+      setLoadingLotes(true);
+      await movimientosService.registrarSalida(salidaData);
+
+      // 👈 3. Notificación de éxito verde y limpia
+      toast.success("Salida registrada y stock actualizado con éxito.");
+
       setNuevaSalida({
         id_lote: "",
         cantidad_retirada: "",
@@ -181,15 +219,16 @@ export default function Inventario() {
         encargado: "",
       });
 
-      // Recargar de manera reactiva el modal y el inventario global
-      setLoadingLotes(true);
       const data = await lotesService.getLotesPorProducto(
         productoSeleccionado.id,
       );
       setLotes(data);
       await cargarInventario();
     } catch (error) {
-      alert(error || "Error al procesar la salida del insumo.");
+      const mensajeError =
+        error.response?.data?.detail ||
+        "Error al procesar la salida del insumo.";
+      toast.error(mensajeError);
     } finally {
       setLoadingLotes(false);
     }
@@ -742,6 +781,7 @@ export default function Inventario() {
                           {productoSeleccionado.unidad_medida})
                         </label>
                         <input
+                          id="cantidad_retirada_input"
                           type="number"
                           required
                           min="1"
@@ -878,6 +918,13 @@ export default function Inventario() {
                                     ...prev,
                                     id_lote: lote.id_lote || lote.id,
                                   }));
+
+                                  // ⚡ ATENCION: Foco automático al input de cantidad tras cambiar de pestaña
+                                  setTimeout(() => {
+                                    document
+                                      .getElementById("cantidad_retirada_input")
+                                      ?.focus();
+                                  }, 50);
                                 }}
                                 className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 hover:text-amber-700 bg-transparent border-0 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                               >

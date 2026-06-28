@@ -3,10 +3,11 @@ import {
   RouterProvider,
   Navigate,
 } from "react-router-dom";
+import { Toaster } from "react-hot-toast"; // 👈 1. Importamos el Toaster
 import Login from "./views/Login";
 import MainLayout from "./components/MainLayout";
 import Dashboard from "./views/Dashboard";
-import Inventario from "./views/Inventario"; // 1. Importamos la nueva vista de inventario
+import Inventario from "./views/Inventario";
 
 const router = createBrowserRouter([
   {
@@ -14,12 +15,10 @@ const router = createBrowserRouter([
     element: <Login />,
   },
   {
-    // Todas las rutas internas del sistema se anidan aquí adentro
     path: "/",
     element: <MainLayout />,
     children: [
       {
-        // Esto hace que si entran a "/", los mande por defecto al dashboard
         index: true,
         element: <Navigate to="/dashboard" replace />,
       },
@@ -28,23 +27,33 @@ const router = createBrowserRouter([
         element: <Dashboard />,
       },
       {
-        path: "inventario", // 2. Registramos la subruta para el inventario
+        path: "inventario",
         element: <Inventario />,
       },
-      /* En el futuro, aquí agregaremos las que faltan de AgroTech:
-        { path: "ventas", element: <Ventas /> },
-        { path: "lotes", element: <Lotes /> },
-        { path: "alertas", element: <Alertas /> }
-      */
     ],
   },
   {
-    // Captura cualquier ruta que no exista y asegura que no rompa el flujo
     path: "*",
     element: <Navigate to="/login" replace />,
   },
 ]);
 
 export default function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <>
+      {/* 👈 2. El contenedor global de Toasts se renderiza aquí */}
+      <Toaster 
+        position="top-right" 
+        reverseOrder={false} 
+        toastOptions={{
+          style: {
+            borderRadius: '10px',
+            background: '#333',
+            color: '#fff',
+          },
+        }}
+      />
+      <RouterProvider router={router} />
+    </>
+  );
 }
