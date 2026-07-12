@@ -74,6 +74,10 @@ export default function Inventario() {
     cargarInventario();
   }, []);
 
+  const notifyInventoryUpdated = () => {
+    window.dispatchEvent(new Event("agrotech:inventory-updated"));
+  };
+
   // Manejar cambios en los inputs del formulario
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -109,6 +113,7 @@ export default function Inventario() {
       });
       setIsModalOpen(false);
       await cargarInventario();
+      notifyInventoryUpdated();
     } catch (error) {
       console.error("Error al registrar el insumo:", error);
 
@@ -163,6 +168,7 @@ export default function Inventario() {
       );
       setLotes(data);
       await cargarInventario();
+      notifyInventoryUpdated();
     } catch (error) {
       const mensajeError =
         error.response?.data?.detail || "Error al registrar el lote.";
@@ -224,6 +230,7 @@ export default function Inventario() {
       );
       setLotes(data);
       await cargarInventario();
+      notifyInventoryUpdated();
     } catch (error) {
       const mensajeError =
         error.response?.data?.detail ||

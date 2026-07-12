@@ -1,9 +1,9 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
   Package,
   ShoppingBag,
-  Sprout,
   Bell,
   TrendingUp,
   CloudSun,
@@ -12,26 +12,100 @@ import {
   Settings,
   LogOut,
 } from "lucide-react";
+import { alertasService } from "../services/alertasService";
+
+function getStoredUser() {
+  try {
+    const rawUser = localStorage.getItem("user");
+    return rawUser ? JSON.parse(rawUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+function getRoleLabel(roleKey) {
+  const labels = {
+    admin: "Administrador",
+    bodeguero: "Bodeguero",
+    ventas: "Ventas",
+  };
+
+  return labels[roleKey] || "Usuario";
+}
 
 export default function Sidebar() {
   const location = useLocation();
+  const [alertCount, setAlertCount] = useState(0);
+  const user = getStoredUser();
+  const roleKey = (user?.rol || "").toLowerCase();
+  const roleLabel = getRoleLabel(roleKey);
+  const displayName = user?.nombre || "Usuario";
 
-  // Bloque 1: Operaciones diarias
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+  };
+
+  const canSee = (allowedRoles) => {
+    if (!allowedRoles || allowedRoles.length === 0) {
+      return true;
+    }
+
+    return allowedRoles.includes(roleKey);
+  };
+
+  useEffect(() => {
+    let mounted = true;
+
+    const loadAlertCount = async () => {
+      if (!canSee(["admin", "bodeguero"])) {
+        return;
+      }
+
+      try {
+        const response = await alertasService.getAlertas();
+        if (mounted) {
+          setAlertCount(response?.resumen?.total || 0);
+        }
+      } catch {
+        if (mounted) {
+          setAlertCount(0);
+        }
+      }
+    };
+
+    loadAlertCount();
+
+    const handleInventoryUpdate = () => {
+      loadAlertCount();
+    };
+
+    window.addEventListener("agrotech:inventory-updated", handleInventoryUpdate);
+    window.addEventListener("agrotech:alerts-updated", handleInventoryUpdate);
+
+    return () => {
+      mounted = false;
+      window.removeEventListener(
+        "agrotech:inventory-updated",
+        handleInventoryUpdate,
+      );
+      window.removeEventListener("agrotech:alerts-updated", handleInventoryUpdate);
+    };
+  }, [roleKey]);
+
   const operacionItems = [
-    { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
-    { name: "Inventario", path: "/inventario", icon: Package },
-    { name: "Ventas", path: "/ventas", icon: ShoppingBag },
-    { name: "Lotes", path: "/lotes", icon: Sprout },
-    { name: "Alertas", path: "/alertas", icon: Bell, badge: 3 },
+    { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard, allowedRoles: ["admin", "bodeguero", "ventas"] },
+    { name: "Inventario", path: "/inventario", icon: Package, allowedRoles: ["admin", "bodeguero"] },
+    { name: "Ventas", path: "/ventas", icon: ShoppingBag, allowedRoles: ["admin", "ventas"] },
+    { name: "Alertas", path: "/alertas", icon: Bell, badge: alertCount, allowedRoles: ["admin", "bodeguero"] },
   ];
 
-  // Bloque 2: Herramientas y Gestión
   const sistemaItems = [
-    { name: "Proyecciones", path: "/proyecciones", icon: TrendingUp },
-    { name: "Clima", path: "/clima", icon: CloudSun },
-    { name: "Reportes", path: "/reportes", icon: FileText },
-    { name: "Usuarios", path: "/usuarios", icon: Users },
-    { name: "Configuración", path: "/configuracion", icon: Settings },
+    { name: "Proyecciones", path: "/proyecciones", icon: TrendingUp, allowedRoles: ["admin"] },
+    { name: "Clima", path: "/clima", icon: CloudSun, allowedRoles: ["admin", "bodeguero", "ventas"] },
+    { name: "Reportes", path: "/reportes", icon: FileText, allowedRoles: ["admin"] },
+    { name: "Usuarios", path: "/usuarios", icon: Users, allowedRoles: ["admin"] },
+    { name: "Configuración", path: "/configuracion", icon: Settings, allowedRoles: ["admin"] },
   ];
 
   const renderLink = (item) => {
@@ -65,9 +139,7 @@ export default function Sidebar() {
 
   return (
     <aside className="w-64 h-full bg-white border-r border-slate-100 flex flex-col justify-between p-4 shadow-xs select-none">
-      {/* Agregamos la clase no-scrollbar aquí para que no se vea esa barra horrible */}
       <div className="flex flex-col flex-1 overflow-y-auto no-scrollbar">
-        {/* Logo - Reducimos un poco el padding vertical */}
         <div className="flex items-center gap-2 px-3 py-2 mb-2">
           <div className="h-8 w-8 rounded-lg bg-emerald-500 flex items-center justify-center text-white font-bold text-lg shadow-xs">
             A
@@ -82,39 +154,37 @@ export default function Sidebar() {
           </div>
         </div>
 
-        {/* Grupo 1: Monitoreo y Control - Reducimos espacios */}
         <div className="space-y-0.5 mb-3">
           <span className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
             Operaciones
           </span>
-          <nav className="space-y-0.5">{operacionItems.map(renderLink)}</nav>
+          <nav className="space-y-0.5">{operacionItems.filter((item) => canSee(item.allowedRoles)).map(renderLink)}</nav>
         </div>
 
-        {/* Grupo 2: Sistema */}
         <div className="space-y-0.5">
           <span className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
             Gestión y Sistema
           </span>
-          <nav className="space-y-0.5">{sistemaItems.map(renderLink)}</nav>
+          <nav className="space-y-0.5">{sistemaItems.filter((item) => canSee(item.allowedRoles)).map(renderLink)}</nav>
         </div>
       </div>
 
-      {/* Perfil y Cierre de Sesión */}
       <div className="border-t border-slate-100 pt-2.5 mt-2 space-y-0.5">
         <div className="flex items-center gap-3 px-3 py-1">
           <div className="h-8 w-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-inner">
-            AD
+            {(displayName || "U").slice(0, 2).toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-xs font-semibold text-slate-800 truncate">
-              Admin
+              {displayName}
             </p>
-            <p className="text-[10px] text-slate-400 truncate">Administrador</p>
+            <p className="text-[10px] text-slate-400 truncate">{roleLabel}</p>
           </div>
         </div>
 
         <Link
           to="/login"
+          onClick={handleLogout}
           className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-red-500 hover:bg-red-50 transition-all duration-150 w-full"
         >
           <LogOut className="h-4.5 w-4.5" />

@@ -1,29 +1,58 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { authService } from "../services/dashboardServices";
 
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default function Login({ onLoginSuccess }) {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState(null);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const validateForm = () => {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPassword = password.trim();
+
+    if (!cleanEmail || !cleanPassword) {
+      return "Por favor, completa todos los campos.";
+    }
+
+    if (!emailRegex.test(cleanEmail)) {
+      return "Ingresa un correo electrónico válido.";
+    }
+
+    if (cleanPassword.length < 6) {
+      return "La contraseña debe tener al menos 6 caracteres.";
+    }
+
+    return "";
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError(null);
-    setLoading(false);
 
-    if (!email || !password) {
-      setError("Por favor, completa todos los campos.");
+    const validationMessage = validateForm();
+    if (validationMessage) {
+      setError(validationMessage);
       return;
     }
 
     try {
       setLoading(true);
-      const data = await authService.login(email, password);
-      // Guardamos la sesión como se hace en la vida real (localStorage)
+      setError("");
+
+      const data = await authService.login(email.trim(), password);
+
       localStorage.setItem("token", data.token);
-      // Notificamos al App.jsx que el usuario ingresó con éxito
-      onLoginSuccess(data.user);
+      localStorage.setItem("user", JSON.stringify(data.user));
+
+      if (typeof onLoginSuccess === "function") {
+        onLoginSuccess(data.user);
+      }
+
+      navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(err.message || "Error al conectar con AgroTech.");
     } finally {
@@ -37,7 +66,9 @@ export default function Login({ onLoginSuccess }) {
         <h1 className="text-4xl font-black text-white tracking-tight flex items-center justify-center gap-1">
           Agro<span className="text-emerald-400">Tech</span>
         </h1>
-        <p className="text-xs text-emerald-200/60 mt-1">Monitoreo inteligente e inventario agrícola</p>
+        <p className="text-xs text-emerald-200/60 mt-1">
+          Monitoreo inteligente e inventario agrícola
+        </p>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-5 text-left">
           {error && (
@@ -47,36 +78,44 @@ export default function Login({ onLoginSuccess }) {
           )}
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-emerald-300 block text-center">Correo Electrónico</label>
-            <input 
-              type="email" 
+            <label className="text-xs font-bold text-emerald-300 block text-center">
+              Correo Electrónico
+            </label>
+            <input
+              type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="tu_usuario@agrotech.com" 
+              placeholder="tu_usuario@agrotech.com"
+              autoComplete="email"
               className="w-full bg-[#1b5343] border border-emerald-500/30 rounded-xl px-4 py-3 text-sm text-white placeholder-emerald-700/70 focus:outline-none focus:border-emerald-400 transition text-center"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-emerald-300 block text-center">Contraseña</label>
-            <input 
-              type="password" 
+            <label className="text-xs font-bold text-emerald-300 block text-center">
+              Contraseña
+            </label>
+            <input
+              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••" 
+              placeholder="••••••••"
+              autoComplete="current-password"
               className="w-full bg-[#1b5343] border border-emerald-500/30 rounded-xl px-4 py-3 text-sm text-white placeholder-emerald-700/70 focus:outline-none focus:border-emerald-400 transition text-center"
             />
           </div>
 
-          <button 
+          <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-700 text-[#063c2c] font-black text-sm py-3.5 rounded-xl transition shadow-lg shadow-emerald-900/40 uppercase tracking-wider"
+            className="w-full mt-2 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-700 disabled:cursor-not-allowed text-[#063c2c] font-black text-sm py-3.5 rounded-xl transition shadow-lg shadow-emerald-900/40 uppercase tracking-wider"
           >
             {loading ? "Verificando..." : "Ingresar al Sistema"}
           </button>
         </form>
-        <p className="text-[10px] text-emerald-600 font-medium mt-8">Proyecto AgroTech © 2026 - SENA ADSO</p>
+        <p className="text-[10px] text-emerald-600 font-medium mt-8">
+          Proyecto AgroTech © 2026 - SENA ADSO
+        </p>
       </div>
     </div>
   );

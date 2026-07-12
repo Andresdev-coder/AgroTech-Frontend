@@ -1,31 +1,31 @@
-import axios from 'axios';
-
-const API = axios.create({
-  baseURL: 'http://localhost:8000/api', // Apunta directamente al prefijo de tus routers
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
+import API from "./api";
 
 export const authService = {
-  // Simulación de validación profesional de login en la API
   login: async (email, password) => {
-    // En el campo real aquí se hace un POST enviando las credenciales
-    // const response = await API.post('/auth/login', { email, password });
-    // return response.data;
-    
-    // Simulación inmediata para desarrollo:
-    if (email === "admin@agrotech.com" && password === "admin123") {
-      return { token: "fake-jwt-token-agrotech-2026", user: "Admin" };
+    try {
+      const response = await API.post("/api/auth/login", {
+        correo: email,
+        contrasena: password,
+      });
+
+      return {
+        token: response.data.access_token,
+        user: response.data.user,
+      };
+    } catch (error) {
+      const message =
+        error?.response?.data?.detail ||
+        error?.response?.data?.message ||
+        "No fue posible validar el acceso.";
+
+      throw new Error(message);
     }
-    throw new Error("Credenciales incorrectas");
-  }
+  },
 };
 
 export const dashboardService = {
-  // Trae el objeto consolidado que armamos en tu FastAPI (DashboardResponse)
   getDashboardData: async () => {
-    const response = await API.get('/dashboard');
+    const response = await API.get("/api/dashboard");
     return response.data;
-  }
+  },
 };

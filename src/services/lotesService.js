@@ -1,12 +1,10 @@
-import axios from "axios";
-
-const API_URL = "http://localhost:8000/api/lotes";
+import API from "./api";
 
 export const lotesService = {
   // Obtener todos los lotes de un producto específico (Mapeado por ID)
   getLotesPorProducto: async (idProducto) => {
     try {
-      const response = await axios.get(`${API_URL}/${idProducto}`);
+      const response = await API.get(`/api/lotes/${idProducto}`);
       return response.data;
     } catch (error) {
       console.error(`Error al obtener los lotes del producto ${idProducto}:`, error);
@@ -17,7 +15,7 @@ export const lotesService = {
   // Registrar un nuevo lote en el backend
   crearLote: async (loteData) => {
     try {
-      const response = await axios.post(`${API_URL}/`, loteData);
+      const response = await API.post(`/api/lotes/`, loteData);
       return response.data;
     } catch (error) {
       console.error("Error al registrar el nuevo lote:", error);
