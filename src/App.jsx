@@ -7,6 +7,10 @@ import Inventario from "./views/Inventario";
 import Alertas from "./views/Alertas";
 import Proyecciones from "./views/Proyecciones";
 import Ventas from "./views/Ventas";
+import Clima from "./views/Clima";
+import Reportes from "./views/Reportes";
+import Usuarios from "./views/Usuarios";
+import Configuracion from "./views/Configuracion";
 import { RedirectIfAuth, RequireAuth, RequireRole } from "./components/RouteGuards";
 
 const router = createBrowserRouter([
@@ -83,6 +87,23 @@ const router = createBrowserRouter([
               },
             ],
           },
+          {
+            path: "lotes",
+            element: <Navigate to="/inventario" replace />,
+          },
+          {
+            path: "clima",
+            element: <RequireRole allowedRoles={["admin", "bodeguero", "ventas"]} />,
+            children: [
+              {
+                index: true,
+                element: <Clima />,
+              },
+            ],
+          },
+          { path: "reportes", element: <RequireRole allowedRoles={["admin"]} />, children: [{ index: true, element: <Reportes /> }] },
+          { path: "usuarios", element: <RequireRole allowedRoles={["admin"]} />, children: [{ index: true, element: <Usuarios /> }] },
+          { path: "configuracion", element: <RequireRole allowedRoles={["admin", "bodeguero", "ventas"]} />, children: [{ index: true, element: <Configuracion /> }] },
         ],
       },
     ],

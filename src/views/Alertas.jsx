@@ -1,45 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  AlertTriangle,
-  Bell,
-  Clock3,
-  Filter,
-  Loader2,
-  FileDown,
-  Package,
-  Search,
-  RefreshCcw,
-  ShieldAlert,
-} from "lucide-react";
+import { Bell, Filter, Loader2, FileDown, Search, RefreshCcw } from "lucide-react";
 import { toast } from "react-hot-toast";
+import { Link } from "react-router-dom";
 import { alertasService } from "../services/alertasService";
 import { downloadExcelHtml, openPrintableReport } from "../utils/exportReports";
 
-function StatCard({ title, value, subtitle, icon, tone = "emerald" }) {
-  const tones = {
-    emerald: "bg-emerald-50 text-emerald-600",
-    amber: "bg-amber-50 text-amber-600",
-    red: "bg-red-50 text-red-600",
-    slate: "bg-slate-50 text-slate-600",
-  };
-
-  return (
-    <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-xs flex items-start gap-4">
-      <div className={`grid h-12 w-12 place-items-center rounded-xl ${tones[tone]}`}>
-        {icon}
-      </div>
-      <div>
-        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-          {title}
-        </p>
-        <h3 className="mt-1 text-2xl font-extrabold text-slate-800 tracking-tight">
-          {value}
-        </h3>
-        <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
-      </div>
-    </div>
-  );
-}
+const EMPTY_ALERTAS = [];
 
 function AlertBadge({ severity }) {
   const styles = {
@@ -80,10 +46,15 @@ export default function Alertas() {
   };
 
   useEffect(() => {
-    loadAlertas();
+    let active = true;
+    alertasService.getAlertas()
+      .then((response) => { if (active) setData(response); })
+      .catch((error) => { if (active) { console.error(error); toast.error("No se pudieron cargar las alertas."); } })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
-  const alertas = data?.alertas || [];
+  const alertas = data?.alertas || EMPTY_ALERTAS;
   const resumen = data?.resumen || {
     total: 0,
     criticas: 0,
@@ -122,8 +93,8 @@ export default function Alertas() {
 
   const handleExportExcel = () => {
     downloadExcelHtml({
-      filename: "alertas-agrotech.xls",
-      title: "Alertas AgroTech",
+      filename: "alertas-agronova.xls",
+      title: "Alertas AgroNova",
       subtitle: "Listado de alertas activas filtradas en pantalla.",
       headers: [
         "Producto",
@@ -140,7 +111,7 @@ export default function Alertas() {
 
   const handleExportPdf = () => {
     openPrintableReport({
-      title: "Alertas AgroTech",
+      title: "Alertas AgroNova",
       subtitle: "Listado de alertas activas filtradas en pantalla.",
       headers: [
         "Producto",
@@ -155,20 +126,10 @@ export default function Alertas() {
     });
   };
 
-  const alertasPorTipo = useMemo(
-    () => ({
-      vencido: alertas.filter((item) => item.tipo === "vencido").length,
-      por_vencer: alertas.filter((item) => item.tipo === "por_vencer").length,
-      bajo_stock: alertas.filter((item) => item.tipo === "bajo_stock").length,
-      sin_stock: alertas.filter((item) => item.tipo === "sin_stock").length,
-    }),
-    [alertas],
-  );
-
   if (loading) {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="h-10 w-10 animate-spin text-emerald-600" />
+        <Loader2 className="h-10 w-10 animate-spin text-teal-600" />
         <p className="text-sm font-semibold text-slate-500 animate-pulse">
           Cargando alertas del sistema...
         </p>
@@ -220,86 +181,7 @@ export default function Alertas() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-4">
-        <StatCard
-          title="Alertas totales"
-          value={resumen.total}
-          subtitle="Reglas activas"
-          icon={<ShieldAlert className="h-5 w-5" />}
-          tone="red"
-        />
-        <StatCard
-          title="Criticas"
-          value={resumen.criticas}
-          subtitle="Requieren accion inmediata"
-          icon={<AlertTriangle className="h-5 w-5" />}
-          tone="red"
-        />
-        <StatCard
-          title="Proximos a vencer"
-          value={alertasPorTipo.por_vencer}
-          subtitle="En ventana de 30 dias"
-          icon={<Clock3 className="h-5 w-5" />}
-          tone="amber"
-        />
-        <StatCard
-          title="Sin stock"
-          value={resumen.sin_stock}
-          subtitle="Lotes agotados"
-          icon={<Package className="h-5 w-5" />}
-          tone="slate"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[0.9fr_1.1fr]">
-        <section className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5">
-          <h2 className="text-lg font-bold tracking-tight text-slate-800">
-            Resumen rapido
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Vista general del estado de alerta para priorizar la revision.
-          </p>
-
-          <div className="mt-5 space-y-3">
-            <div className="rounded-2xl border border-red-100 bg-red-50/60 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-red-600">
-                Criticas
-              </p>
-              <p className="mt-1 text-2xl font-black text-slate-800">
-                {resumen.criticas}
-              </p>
-              <p className="mt-1 text-sm text-slate-500">
-                Vencidos o con inventario en cero.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-700">
-                Alta prioridad
-              </p>
-              <p className="mt-1 text-2xl font-black text-slate-800">
-                {resumen.altas}
-              </p>
-              <p className="mt-1 text-sm text-slate-500">
-                Lotes proximos a vencer.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">
-                Media prioridad
-              </p>
-              <p className="mt-1 text-2xl font-black text-slate-800">
-                {resumen.medias}
-              </p>
-              <p className="mt-1 text-sm text-slate-500">
-                Lotes con stock bajo.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5">
+      <section className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold tracking-tight text-slate-800">
@@ -322,7 +204,7 @@ export default function Alertas() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar por producto, lote o categoria..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
               />
             </div>
 
@@ -383,12 +265,19 @@ export default function Alertas() {
                       </div>
                     </div>
                   </div>
+                  <div className="mt-3 flex justify-end border-t border-slate-100 pt-3">
+                    <Link
+                      to={`/inventario?buscar=${encodeURIComponent(alerta.producto)}`}
+                      className="inline-flex items-center rounded-lg px-3 py-2 text-xs font-bold text-teal-700 transition hover:bg-teal-50"
+                    >
+                      Revisar en Inventario
+                    </Link>
+                  </div>
                 </div>
               ))
             )}
           </div>
-        </section>
-      </div>
+      </section>
     </div>
   );
 }

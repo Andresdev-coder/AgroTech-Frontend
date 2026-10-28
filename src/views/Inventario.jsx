@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   Plus,
   Search,
@@ -15,11 +15,13 @@ import { inventarioService } from "../services/inventarioService";
 import { lotesService } from "../services/lotesService";
 import { movimientosService } from "../services/movimientosService";
 import { toast } from "react-hot-toast";
+import { useSearchParams } from "react-router-dom";
 
 export default function Inventario() {
+  const [searchParams] = useSearchParams();
   const [insumos, setInsumos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState(() => searchParams.get("buscar") || "");
   const [selectedCategoria, setSelectedCategoria] = useState("Todos");
   const [selectedEstado, setSelectedEstado] = useState("Todos");
 
@@ -60,7 +62,6 @@ export default function Inventario() {
   // Cargar datos reales desde la API
   const cargarInventario = async () => {
     try {
-      setLoading(true);
       const data = await inventarioService.getInsumos();
       setInsumos(data);
     } catch (error) {
@@ -71,7 +72,20 @@ export default function Inventario() {
   };
 
   useEffect(() => {
-    cargarInventario();
+    let active = true;
+    (async () => {
+      try {
+        const data = await inventarioService.getInsumos();
+        if (active) setInsumos(data);
+      } catch (error) {
+        if (active) console.error("Error cargando el inventario:", error);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const notifyInventoryUpdated = () => {
@@ -94,7 +108,7 @@ export default function Inventario() {
 
     // Validación preventiva en el front
     if (!nuevoInsumo.nombre || nuevoInsumo.stock_minimo === "") {
-      toast.error("Por favor, completa todos los campos obligatorios."); // 👈 Reemplazo opcional de UX si quieres avisar al usuario
+      toast.error("Por favor, completa todos los campos obligatorios.");
       return;
     }
 
@@ -102,7 +116,6 @@ export default function Inventario() {
       setIsSubmitting(true);
       await inventarioService.createInsumo(nuevoInsumo);
 
-      // 🌟 NOTIFICACIÓN DE ÉXITO: Aparece en verde inmediatamente
       toast.success("¡Insumo registrado con éxito!");
 
       setNuevoInsumo({
@@ -135,7 +148,7 @@ export default function Inventario() {
     try {
       const data = await lotesService.getLotesPorProducto(producto.id);
       setLotes(data);
-    } catch (error) {
+    } catch {
       toast.error("Error al cargar los lotes del producto.");
     } finally {
       setLoadingLotes(false);
@@ -267,17 +280,17 @@ export default function Inventario() {
             Inventario de Insumos
           </h1>
           <p className="text-sm text-slate-500 font-medium mt-0.5">
-            Control global de existencias y niveles de reabastecimiento.
+            Consulta existencias y gestiona entradas, salidas y lotes desde cada insumo.
           </p>
         </div>
         <div className="flex items-center gap-2.5 self-end sm:self-auto">
           <button className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-700 transition shadow-xs">
-            <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+            <FileSpreadsheet className="h-4 w-4 text-teal-600" />
             Exportar
           </button>
           <button
             onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition shadow-sm shadow-emerald-600/20 cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl transition shadow-sm shadow-teal-600/20 cursor-pointer"
           >
             <Plus className="h-4 w-4 stroke-[2.5]" />
             Nuevo Insumo
@@ -288,7 +301,7 @@ export default function Inventario() {
       {/* Mini KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-4">
-          <div className="h-10 w-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
+          <div className="h-10 w-10 bg-teal-50 rounded-xl flex items-center justify-center text-teal-600">
             <Package className="h-5 w-5" />
           </div>
           <div>
@@ -344,7 +357,7 @@ export default function Inventario() {
           <input
             type="text"
             placeholder="Buscar por nombre o ID de insumo..."
-            className="w-full pl-10 pr-4 py-2 text-xs font-medium bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-emerald-500 focus:bg-white text-slate-700 placeholder-slate-400 transition"
+            className="w-full pl-10 pr-4 py-2 text-xs font-medium bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-teal-500 focus:bg-white text-slate-700 placeholder-slate-400 transition"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -402,7 +415,7 @@ export default function Inventario() {
                 <tr>
                   <td colSpan="7" className="py-12 text-center text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-2">
-                      <Loader2 className="h-6 w-6 text-emerald-600 animate-spin" />
+                      <Loader2 className="h-6 w-6 text-teal-600 animate-spin" />
                       <span className="text-xs font-semibold tracking-wide text-slate-500">
                         Consultando inventario real...
                       </span>
@@ -437,7 +450,7 @@ export default function Inventario() {
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black ${
                           insumo.estado === "Seguro"
-                            ? "bg-emerald-50 text-emerald-600"
+                            ? "bg-teal-50 text-teal-600"
                             : insumo.estado === "Alerta"
                               ? "bg-amber-50 text-amber-500"
                               : "bg-red-50 text-red-500"
@@ -446,7 +459,7 @@ export default function Inventario() {
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
                             insumo.estado === "Seguro"
-                              ? "bg-emerald-500"
+                              ? "bg-teal-500"
                               : insumo.estado === "Alerta"
                                 ? "bg-amber-500"
                                 : "bg-red-500"
@@ -458,7 +471,7 @@ export default function Inventario() {
                     <td className="py-3.5 px-5 text-center">
                       <button
                         onClick={() => handleAbrirLotes(insumo)}
-                        className="text-xs font-bold text-emerald-600 hover:text-emerald-700 hover:underline bg-transparent border-0 cursor-pointer transition"
+                        className="text-xs font-bold text-teal-600 hover:text-teal-700 hover:underline bg-transparent border-0 cursor-pointer transition"
                       >
                         Gestionar Lotes
                       </button>
@@ -520,7 +533,7 @@ export default function Inventario() {
                   disabled={isSubmitting}
                   value={nuevoInsumo.nombre}
                   onChange={handleInputChange}
-                  className="w-full px-3.5 py-2 text-xs font-medium bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-emerald-500 focus:bg-white text-slate-700 transition"
+                  className="w-full px-3.5 py-2 text-xs font-medium bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-teal-500 focus:bg-white text-slate-700 transition"
                 />
               </div>
 
@@ -534,7 +547,7 @@ export default function Inventario() {
                     disabled={isSubmitting}
                     value={nuevoInsumo.categoria}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-emerald-500 focus:bg-white text-slate-600 transition"
+                    className="w-full px-3.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-teal-500 focus:bg-white text-slate-600 transition"
                   >
                     <option value="Fertilizantes">Fertilizantes</option>
                     <option value="Semillas">Semillas</option>
@@ -552,7 +565,7 @@ export default function Inventario() {
                     disabled={isSubmitting}
                     value={nuevoInsumo.unidad_medida}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-emerald-500 focus:bg-white text-slate-600 transition"
+                    className="w-full px-3.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-teal-500 focus:bg-white text-slate-600 transition"
                   >
                     <option value="kg">Kilogramos (kg)</option>
                     <option value="Lts">Litros (Lts)</option>
@@ -574,7 +587,7 @@ export default function Inventario() {
                   disabled={isSubmitting}
                   value={nuevoInsumo.stock_minimo}
                   onChange={handleInputChange}
-                  className="w-full px-3.5 py-2 text-xs font-medium bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-emerald-500 focus:bg-white text-slate-700 transition"
+                  className="w-full px-3.5 py-2 text-xs font-medium bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-teal-500 focus:bg-white text-slate-700 transition"
                 />
               </div>
 
@@ -590,7 +603,7 @@ export default function Inventario() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition shadow-sm shadow-emerald-600/20 cursor-pointer disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl transition shadow-sm shadow-teal-600/20 cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>
@@ -648,7 +661,7 @@ export default function Inventario() {
                     onClick={() => setActiveTab("entrada")}
                     className={`flex-1 py-1.5 rounded-lg transition-all text-center cursor-pointer ${
                       activeTab === "entrada"
-                        ? "bg-white text-emerald-600 shadow-xs"
+                        ? "bg-white text-teal-600 shadow-xs"
                         : "text-slate-500 hover:text-slate-700"
                     }`}
                   >
@@ -682,7 +695,7 @@ export default function Inventario() {
                           type="text"
                           required
                           placeholder="Ej. LOT-NPK-01"
-                          className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500 text-slate-700 placeholder-slate-400 transition"
+                          className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-500 text-slate-700 placeholder-slate-400 transition"
                           value={nuevoLote.codigo_lote}
                           onChange={(e) =>
                             setNuevoLote({
@@ -703,7 +716,7 @@ export default function Inventario() {
                           required
                           min="1"
                           placeholder="Ej. 120"
-                          className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500 text-slate-700 placeholder-slate-400 transition"
+                          className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-500 text-slate-700 placeholder-slate-400 transition"
                           value={nuevoLote.cantidad_inicial}
                           onChange={(e) =>
                             setNuevoLote({
@@ -721,7 +734,7 @@ export default function Inventario() {
                         <input
                           type="date"
                           required
-                          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500 text-slate-600 transition"
+                          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-500 text-slate-600 transition"
                           value={nuevoLote.fecha_vencimiento}
                           onChange={(e) =>
                             setNuevoLote({
@@ -734,7 +747,7 @@ export default function Inventario() {
 
                       <button
                         type="submit"
-                        className="w-full py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition shadow-xs cursor-pointer text-center"
+                        className="w-full py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition shadow-xs cursor-pointer text-center"
                       >
                         + Registrar Entrada
                       </button>
@@ -861,7 +874,7 @@ export default function Inventario() {
 
                 {loadingLotes ? (
                   <div className="flex flex-col items-center justify-center py-12 gap-2 text-slate-400">
-                    <Loader2 className="h-5 w-5 text-emerald-600 animate-spin" />
+                    <Loader2 className="h-5 w-5 text-teal-600 animate-spin" />
                     <span className="text-xs font-medium">
                       Cargando trazabilidad...
                     </span>
@@ -904,7 +917,7 @@ export default function Inventario() {
                                 className={`inline-block px-2 py-0.5 rounded-md text-[10px] ${
                                   lote.cantidad_actual === 0
                                     ? "bg-red-50 text-red-500"
-                                    : "bg-emerald-50 text-emerald-600"
+                                    : "bg-teal-50 text-teal-600"
                                 }`}
                               >
                                 {lote.cantidad_actual?.toLocaleString()}{" "}

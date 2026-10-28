@@ -2,14 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRightLeft,
   Download,
+  FileText,
   Loader2,
-  Package,
   Plus,
   ReceiptText,
   Search,
-  ShoppingBag,
   Trash2,
-  Wallet,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { inventarioService } from "../services/inventarioService";
@@ -30,35 +28,11 @@ function getSubtotal(item) {
   return Number(item.cantidad) * Number(item.precio_unitario);
 }
 
-function MetricCard({ icon, title, value, tone = "emerald" }) {
-  const tones = {
-    emerald: "bg-emerald-50 text-emerald-600",
-    slate: "bg-slate-50 text-slate-600",
-    amber: "bg-amber-50 text-amber-600",
-  };
-
-  return (
-    <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-xs flex items-start gap-4">
-      <div className={`grid h-12 w-12 place-items-center rounded-xl ${tones[tone]}`}>
-        {icon}
-      </div>
-      <div className="min-w-0">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
-          {title}
-        </p>
-        <p className="mt-1 text-2xl font-black tracking-tight text-slate-800 truncate">
-          {value}
-        </p>
-      </div>
-    </div>
-  );
-}
-
 function SectionHeader({ icon, title, subtitle, action = null }) {
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="flex items-start gap-3">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-600">
           {icon}
         </div>
         <div>
@@ -73,7 +47,7 @@ function SectionHeader({ icon, title, subtitle, action = null }) {
 
 function SmallPill({ label, tone = "slate" }) {
   const tones = {
-    emerald: "bg-emerald-50 text-emerald-700 border-emerald-100",
+    teal: "bg-teal-50 text-teal-700 border-teal-100",
     slate: "bg-slate-50 text-slate-700 border-slate-200",
     amber: "bg-amber-50 text-amber-700 border-amber-100",
   };
@@ -113,6 +87,8 @@ export default function Ventas() {
   const [taxPercent, setTaxPercent] = useState("19");
   const [clienteNombre, setClienteNombre] = useState("");
   const [clienteNit, setClienteNit] = useState("");
+  const [activeTab, setActiveTab] = useState("nueva");
+  const [historySearch, setHistorySearch] = useState("");
 
   useEffect(() => {
     const loadData = async () => {
@@ -204,11 +180,6 @@ export default function Ventas() {
     [taxableBase, taxValue],
   );
 
-  const totalFacturado = useMemo(
-    () => ventas.reduce((acc, item) => acc + Number(item.subtotal || 0), 0),
-    [ventas],
-  );
-
   const filteredCart = useMemo(() => {
     const query = cartSearch.trim().toLowerCase();
     if (!query) return cart;
@@ -226,14 +197,12 @@ export default function Ventas() {
       ? `FAC-${String(lastFactura.id_venta).padStart(5, "0")}`
       : "Pendiente";
 
-  const reservedForLot = (loteId) =>
-    cart
-      .filter((item) => String(item.id_lote) === String(loteId))
-      .reduce((acc, item) => acc + Number(item.cantidad), 0);
-
   const availableForSelectedLot = useMemo(() => {
     if (!selectedLote) return 0;
-    return Number(selectedLote.cantidad_actual || 0) - reservedForLot(selectedLoteId);
+    const reserved = cart
+      .filter((item) => String(item.id_lote) === String(selectedLoteId))
+      .reduce((total, item) => total + Number(item.cantidad), 0);
+    return Number(selectedLote.cantidad_actual || 0) - reserved;
   }, [selectedLote, selectedLoteId, cart]);
 
   const getAvailableForCartItem = (item) => {
@@ -445,20 +414,6 @@ export default function Ventas() {
       return;
     }
 
-    const rows = (pdfData.items || [])
-      .map(
-        (item) => `
-          <tr>
-            <td>${item.producto}</td>
-            <td>${item.codigo_lote || item.lote}</td>
-            <td style="text-align:right;">${item.cantidad}</td>
-            <td style="text-align:right;">${formatCurrency(item.precio_unitario)}</td>
-            <td style="text-align:right;">${formatCurrency(getSubtotal(item))}</td>
-          </tr>
-        `,
-      )
-      .join("");
-
     const invoiceSubtotal = Number(pdfData.subtotal || 0);
     const invoiceDiscount = Number(pdfData.discountValue || 0);
     const invoiceBase = Math.max(0, invoiceSubtotal - invoiceDiscount);
@@ -492,7 +447,7 @@ export default function Ventas() {
         <body>
           <div class="receipt">
             <div class="center">
-              <p class="title">AgroTech</p>
+              <p class="title">AgroNova</p>
               <div class="sub">SENA ADSO</div>
               <div class="sub">Recibo ${invoiceNumber}</div>
             </div>
@@ -560,7 +515,7 @@ export default function Ventas() {
   if (loading) {
     return (
       <div className="h-[70vh] w-full flex flex-col items-center justify-center gap-3">
-        <Loader2 className="h-10 w-10 animate-spin text-emerald-600" />
+        <Loader2 className="h-10 w-10 animate-spin text-teal-600" />
         <p className="text-sm font-semibold text-slate-500 animate-pulse">
           Cargando modulo de ventas...
         </p>
@@ -572,7 +527,7 @@ export default function Ventas() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
+          <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-700">
             <ReceiptText className="h-3.5 w-3.5" />
             Modulo comercial
           </div>
@@ -585,64 +540,21 @@ export default function Ventas() {
         </div>
 
         <div className="bg-white border border-slate-200/60 px-4 py-3 rounded-xl text-xs font-semibold text-slate-600 shadow-xs flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="h-2 w-2 rounded-full bg-teal-500 animate-pulse" />
           {cart.length} items en factura
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-        <MetricCard
-          icon={<ShoppingBag className="h-5 w-5" />}
-          title="Ventas registradas"
-          value={ventas.length}
-          tone="emerald"
-        />
-        <MetricCard
-          icon={<Wallet className="h-5 w-5" />}
-          title="Total facturado"
-          value={formatCurrency(totalFacturado)}
-          tone="slate"
-        />
-        <MetricCard
-          icon={<Package className="h-5 w-5" />}
-          title="Total en factura"
-          value={formatCurrency(cartTotal)}
-          tone="amber"
-        />
+      <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs" role="tablist" aria-label="Secciones de ventas">
+        <button type="button" role="tab" aria-selected={activeTab === "nueva"} onClick={() => setActiveTab("nueva")} className={`rounded-lg px-4 py-2.5 text-sm font-bold transition ${activeTab === "nueva" ? "bg-teal-700 text-white shadow-sm" : "text-slate-500 hover:bg-slate-50"}`}>
+          <span className="inline-flex items-center gap-2"><Plus size={15}/> Nueva venta{cart.length > 0 ? ` · ${cart.length}` : ""}</span>
+        </button>
+        <button type="button" role="tab" aria-selected={activeTab === "historial"} onClick={() => setActiveTab("historial")} className={`rounded-lg px-4 py-2.5 text-sm font-bold transition ${activeTab === "historial" ? "bg-teal-700 text-white shadow-sm" : "text-slate-500 hover:bg-slate-50"}`}>
+          <span className="inline-flex items-center gap-2"><FileText size={15}/> Historial</span>
+        </button>
       </div>
 
-      {lastFactura && (
-        <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-xs">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
-                Comprobante generado
-              </p>
-              <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900">
-                Factura {invoiceNumber}
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                {lastFactura.message} {lastFactura.fecha_venta ? `Fecha: ${lastFactura.fecha_venta}` : ""}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <SmallPill label={`Numero visible: ${invoiceNumber}`} tone="emerald" />
-              <SmallPill label={`Fecha: ${lastFactura.fecha_venta || "Pendiente"}`} tone="slate" />
-              <button
-                type="button"
-                onClick={handleDownloadPdf}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
-              >
-                <Download className="h-4 w-4" />
-                Descargar PDF
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[0.95fr_1.05fr]">
+      <div className={`${activeTab === "nueva" ? "grid grid-cols-1 gap-5 xl:grid-cols-[0.95fr_1.05fr]" : "hidden"}`}>
         <section className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5">
           <SectionHeader
             icon={<ArrowRightLeft className="h-5 w-5" />}
@@ -659,14 +571,14 @@ export default function Ventas() {
                   type="text"
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
                   placeholder="Buscar producto..."
                 />
               </div>
               <select
                 value={selectedInsumoId}
                 onChange={handleInsumoChange}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
               >
                 <option value="">-- Selecciona un producto --</option>
                 {filteredInsumos.map((insumo) => (
@@ -685,7 +597,7 @@ export default function Ventas() {
                   type="text"
                   value={lotSearch}
                   onChange={(e) => setLotSearch(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
                   placeholder="Buscar lote..."
                   disabled={!selectedInsumoId || loadingLotes}
                 />
@@ -694,7 +606,7 @@ export default function Ventas() {
                 value={selectedLoteId}
                 onChange={(e) => setSelectedLoteId(e.target.value)}
                 disabled={!selectedInsumoId || loadingLotes}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <option value="">
                   {loadingLotes ? "Cargando lotes..." : "-- Selecciona un lote --"}
@@ -717,7 +629,7 @@ export default function Ventas() {
                   onChange={(e) =>
                     setLine((prev) => ({ ...prev, cantidad: e.target.value }))
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
                   placeholder="Ej. 10"
                 />
               </div>
@@ -734,7 +646,7 @@ export default function Ventas() {
                       precio_unitario: e.target.value,
                     }))
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
                   placeholder="Ej. 25000"
                 />
               </div>
@@ -759,7 +671,7 @@ export default function Ventas() {
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-slate-900">Disponible</p>
-                  <p className="mt-1 text-sm text-emerald-700 font-bold">
+                  <p className="mt-1 text-sm text-teal-700 font-bold">
                     {availableForSelectedLot}
                   </p>
                 </div>
@@ -773,7 +685,7 @@ export default function Ventas() {
                   type="text"
                   value={clienteNombre}
                   onChange={(e) => setClienteNombre(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
                   placeholder="Consumidor final"
                 />
               </div>
@@ -783,7 +695,7 @@ export default function Ventas() {
                   type="text"
                   value={clienteNit}
                   onChange={(e) => setClienteNit(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
                   placeholder="Opcional"
                 />
               </div>
@@ -792,7 +704,7 @@ export default function Ventas() {
             <button
               type="button"
               onClick={handleAddToCart}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition hover:bg-emerald-700"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-3 text-sm font-bold text-white shadow-sm shadow-teal-500/20 transition hover:bg-teal-700"
             >
               <Plus className="h-4 w-4" />
               Agregar a factura
@@ -847,7 +759,7 @@ export default function Ventas() {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <SmallPill label={`Cliente: ${clienteNombre || "Consumidor final"}`} tone="emerald" />
+                <SmallPill label={`Cliente: ${clienteNombre || "Consumidor final"}`} tone="teal" />
                 <SmallPill label={`NIT: ${clienteNit || "-"}`} tone="slate" />
               </div>
 
@@ -859,7 +771,7 @@ export default function Ventas() {
                     type="text"
                     value={cartSearch}
                     onChange={(e) => setCartSearch(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
                     placeholder="Buscar por producto o lote..."
                   />
                 </div>
@@ -923,7 +835,7 @@ export default function Ventas() {
                                     e.target.value,
                                   )
                                 }
-                                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm font-black text-slate-800 outline-none focus:border-emerald-500"
+                                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm font-black text-slate-800 outline-none focus:border-teal-500"
                               />
                             </div>
                             <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
@@ -942,14 +854,14 @@ export default function Ventas() {
                                     e.target.value,
                                   )
                                 }
-                                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm font-black text-slate-800 outline-none focus:border-emerald-500"
+                                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm font-black text-slate-800 outline-none focus:border-teal-500"
                               />
                             </div>
-                            <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-2">
-                              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700">
+                            <div className="rounded-xl border border-teal-100 bg-teal-50/70 px-3 py-2">
+                              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-teal-700">
                                 Subtotal
                               </p>
-                              <p className="mt-1 text-sm font-black text-emerald-700">
+                              <p className="mt-1 text-sm font-black text-teal-700">
                                 {formatCurrency(subtotal)}
                               </p>
                             </div>
@@ -987,10 +899,10 @@ export default function Ventas() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-700">
                       Total final
                     </p>
-                    <p className="text-3xl font-black tracking-tight text-emerald-700">
+                    <p className="text-3xl font-black tracking-tight text-teal-700">
                       {formatCurrency(grandTotal)}
                     </p>
                   </div>
@@ -1006,7 +918,7 @@ export default function Ventas() {
                       step="0.5"
                       value={discountPercent}
                       onChange={(e) => setDiscountPercent(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500"
                     />
                   </div>
                   <div>
@@ -1018,7 +930,7 @@ export default function Ventas() {
                       step="0.5"
                       value={taxPercent}
                       onChange={(e) => setTaxPercent(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500"
                     />
                   </div>
                   <div>
@@ -1061,48 +973,37 @@ export default function Ventas() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5">
-            <SectionHeader
-              icon={<ArrowRightLeft className="h-5 w-5" />}
-              title="Ventas recientes"
-              subtitle="Ultimos registros del modulo comercial."
-            />
-
-            <div className="mt-4 grid gap-3 max-h-[320px] overflow-y-auto pr-1">
-              {ventas.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-400">
-                  Aun no hay ventas registradas.
-                </div>
-              ) : (
-                ventas.slice(0, 5).map((venta) => (
-                  <div
-                    key={`${venta.id_venta}-${venta.lote}-${venta.producto}`}
-                    className="rounded-xl border border-slate-100 bg-slate-50 p-4"
-                  >
-                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                          Venta #{venta.id_venta}
-                        </p>
-                        <h4 className="truncate text-sm font-black text-slate-900">
-                          {venta.producto}
-                        </h4>
-                        <p className="truncate text-xs text-slate-400">{venta.lote}</p>
-                      </div>
-
-                      <div className="flex flex-wrap gap-2">
-                        <SmallPill label={`${venta.cantidad} uds`} tone="emerald" />
-                        <SmallPill label={formatCurrency(venta.subtotal)} tone="slate" />
-                        <SmallPill label={venta.fecha_venta} tone="amber" />
-                      </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
         </section>
       </div>
+
+      {activeTab === "historial" && (
+        <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xs">
+          <div className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-lg font-bold text-slate-800">Historial de ventas</h2>
+              <p className="mt-1 text-sm text-slate-500">Últimos {ventas.length} registros disponibles.</p>
+            </div>
+            <div className="relative w-full sm:max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input value={historySearch} onChange={(event) => setHistorySearch(event.target.value)} placeholder="Buscar producto, lote o vendedor" className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-teal-500" />
+            </div>
+          </div>
+          {(() => {
+            const query = historySearch.trim().toLowerCase();
+            const filteredSales = ventas.filter((venta) => [venta.producto, venta.lote, venta.vendedor, venta.id_venta].some((value) => String(value || "").toLowerCase().includes(query)));
+            return filteredSales.length === 0 ? (
+              <p className="p-10 text-center text-sm text-slate-500">{ventas.length ? "No hay ventas que coincidan con la búsqueda." : "Aún no hay ventas registradas."}</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[700px] text-left text-sm">
+                  <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400"><tr><th className="px-5 py-3">Factura</th><th className="px-5 py-3">Fecha</th><th className="px-5 py-3">Producto / lote</th><th className="px-5 py-3">Vendedor</th><th className="px-5 py-3 text-right">Unidades</th><th className="px-5 py-3 text-right">Subtotal</th></tr></thead>
+                  <tbody className="divide-y divide-slate-100">{filteredSales.map((venta, index) => <tr key={`${venta.id_venta}-${venta.lote}-${index}`} className="text-slate-600 hover:bg-slate-50/70"><td className="px-5 py-4 font-bold text-slate-800">FAC-{String(venta.id_venta).padStart(5, "0")}</td><td className="whitespace-nowrap px-5 py-4">{venta.fecha_venta}</td><td className="px-5 py-4"><span className="block font-semibold text-slate-800">{venta.producto}</span><span className="text-xs text-slate-400">{venta.lote}</span></td><td className="px-5 py-4">{venta.vendedor}</td><td className="px-5 py-4 text-right">{venta.cantidad}</td><td className="whitespace-nowrap px-5 py-4 text-right font-bold text-slate-800">{formatCurrency(venta.subtotal)}</td></tr>)}</tbody>
+                </table>
+              </div>
+            );
+          })()}
+        </section>
+      )}
     </div>
   );
 }

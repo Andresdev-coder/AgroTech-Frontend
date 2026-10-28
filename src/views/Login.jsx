@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { AtSign, Eye, EyeOff, Leaf, LockKeyhole } from "lucide-react";
 import { authService } from "../services/dashboardServices";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -10,113 +11,63 @@ export default function Login({ onLoginSuccess }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
-  const validateForm = () => {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
-    const cleanPassword = password.trim();
-
-    if (!cleanEmail || !cleanPassword) {
-      return "Por favor, completa todos los campos.";
-    }
-
-    if (!emailRegex.test(cleanEmail)) {
-      return "Ingresa un correo electrónico válido.";
-    }
-
-    if (cleanPassword.length < 6) {
-      return "La contraseña debe tener al menos 6 caracteres.";
-    }
-
-    return "";
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    const validationMessage = validateForm();
-    if (validationMessage) {
-      setError(validationMessage);
-      return;
-    }
+    if (!cleanEmail || !password) return setError("Completa tu correo y contraseña.");
+    if (!emailRegex.test(cleanEmail)) return setError("Ingresa un correo válido.");
+    if (password.length < 6) return setError("La contraseña debe tener al menos 6 caracteres.");
 
     try {
       setLoading(true);
       setError("");
-
-      const data = await authService.login(email.trim(), password);
-
+      const data = await authService.login(cleanEmail, password);
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
-
-      if (typeof onLoginSuccess === "function") {
-        onLoginSuccess(data.user);
-      }
-
+      onLoginSuccess?.(data.user);
       navigate("/dashboard", { replace: true });
     } catch (err) {
-      setError(err.message || "Error al conectar con AgroTech.");
+      setError(err.message || "No fue posible validar el acceso.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#063c2c] flex items-center justify-center p-4">
-      <div className="bg-[#164c3c]/60 backdrop-blur-md p-8 rounded-3xl border border-emerald-500/20 w-full max-w-md shadow-2xl text-center">
-        <h1 className="text-4xl font-black text-white tracking-tight flex items-center justify-center gap-1">
-          Agro<span className="text-emerald-400">Tech</span>
-        </h1>
-        <p className="text-xs text-emerald-200/60 mt-1">
-          Monitoreo inteligente e inventario agrícola
-        </p>
-
-        <form onSubmit={handleSubmit} className="mt-8 space-y-5 text-left">
-          {error && (
-            <div className="bg-red-500/20 border border-red-500/40 text-red-200 text-xs p-3 rounded-xl text-center font-semibold">
-              {error}
-            </div>
-          )}
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-emerald-300 block text-center">
-              Correo Electrónico
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="tu_usuario@agrotech.com"
-              autoComplete="email"
-              className="w-full bg-[#1b5343] border border-emerald-500/30 rounded-xl px-4 py-3 text-sm text-white placeholder-emerald-700/70 focus:outline-none focus:border-emerald-400 transition text-center"
-            />
+    <main className="login-page">
+      <div className="login-orb login-orb-coral" />
+      <div className="login-orb login-orb-sun" />
+      <section className="login-card" aria-label="Inicio de sesión AgroNova">
+        <aside className="login-welcome">
+          <div className="login-brand"><span className="login-brand-icon"><Leaf size={18} /></span><span>AgroNova</span></div>
+          <div className="login-welcome-copy">
+            <span className="login-eyebrow">Gestión agrícola inteligente</span>
+            <h1>El campo,<br />en buenas manos.</h1>
+            <p>Controla inventarios, lotes y ventas desde un solo lugar.</p>
           </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-emerald-300 block text-center">
-              Contraseña
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              autoComplete="current-password"
-              className="w-full bg-[#1b5343] border border-emerald-500/30 rounded-xl px-4 py-3 text-sm text-white placeholder-emerald-700/70 focus:outline-none focus:border-emerald-400 transition text-center"
-            />
+          <div className="login-decoration login-decoration-one" />
+          <div className="login-decoration login-decoration-two" />
+          <span className="login-aside-footer">SENA ADSO · AgroNova</span>
+        </aside>
+        <div className="login-form-panel">
+          <div className="login-form-wrap">
+            <span className="login-form-kicker">Bienvenido de nuevo</span>
+            <h2>Iniciar sesión</h2>
+            <p className="login-form-intro">Ingresa tus credenciales para continuar.</p>
+            <form onSubmit={handleSubmit} className="login-form" noValidate>
+              {error && <div className="login-error" role="alert">{error}</div>}
+              <label htmlFor="login-email">Correo electrónico</label>
+              <div className="login-input-wrap"><AtSign size={17} /><input id="login-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Tu correo registrado" autoComplete="username" autoFocus /></div>
+              <label htmlFor="login-password">Contraseña</label>
+              <div className="login-input-wrap"><LockKeyhole size={17} /><input id="login-password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Tu contraseña" autoComplete="current-password" /><button type="button" className="login-reveal" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+              <button type="submit" disabled={loading} className="login-submit">{loading ? "Validando acceso…" : "Ingresar"}</button>
+            </form>
+            <p className="login-footnote">Acceso exclusivo para usuarios autorizados.</p>
           </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full mt-2 bg-emerald-500 hover:bg-emerald-400 disabled:bg-emerald-700 disabled:cursor-not-allowed text-[#063c2c] font-black text-sm py-3.5 rounded-xl transition shadow-lg shadow-emerald-900/40 uppercase tracking-wider"
-          >
-            {loading ? "Verificando..." : "Ingresar al Sistema"}
-          </button>
-        </form>
-        <p className="text-[10px] text-emerald-600 font-medium mt-8">
-          Proyecto AgroTech © 2026 - SENA ADSO
-        </p>
-      </div>
-    </div>
+        </div>
+      </section>
+    </main>
   );
 }

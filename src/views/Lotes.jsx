@@ -13,9 +13,9 @@ import { toast } from "react-hot-toast";
 import { inventarioService } from "../services/inventarioService";
 import { lotesService } from "../services/lotesService";
 
-function StatCard({ title, value, subtitle, icon, tone = "emerald" }) {
+function StatCard({ title, value, subtitle, icon, tone = "teal" }) {
   const tones = {
-    emerald: "bg-emerald-50 text-emerald-600",
+    teal: "bg-teal-50 text-teal-600",
     slate: "bg-slate-50 text-slate-600",
     amber: "bg-amber-50 text-amber-600",
   };
@@ -41,7 +41,7 @@ function StatCard({ title, value, subtitle, icon, tone = "emerald" }) {
 function SectionHeader({ title, subtitle, icon }) {
   return (
     <div className="flex items-start gap-3">
-      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
+      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-600">
         {icon}
       </div>
       <div>
@@ -216,7 +216,7 @@ export default function Lotes() {
   if (loading) {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="h-10 w-10 animate-spin text-emerald-600" />
+        <Loader2 className="h-10 w-10 animate-spin text-teal-600" />
         <p className="text-sm font-semibold text-slate-500 animate-pulse">
           Cargando módulo de lotes...
         </p>
@@ -228,7 +228,7 @@ export default function Lotes() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
+          <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-700">
             <Layers3 className="h-3.5 w-3.5" />
             Gestión de lotes
           </div>
@@ -241,7 +241,7 @@ export default function Lotes() {
         </div>
 
         <div className="bg-white border border-slate-200/60 px-4 py-3 rounded-xl text-xs font-semibold text-slate-600 shadow-xs flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="h-2 w-2 rounded-full bg-teal-500 animate-pulse" />
           {selectedInsumo ? selectedInsumo.nombre : "Sin producto seleccionado"}
         </div>
       </div>
@@ -252,7 +252,7 @@ export default function Lotes() {
           value={activeLots.length}
           subtitle="Con stock disponible"
           icon={<Package className="h-5 w-5" />}
-          tone="emerald"
+          tone="teal"
         />
         <StatCard
           title="Stock total"
@@ -293,7 +293,7 @@ export default function Lotes() {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
                 placeholder="Buscar por nombre, categoría o ID..."
               />
             </div>
@@ -315,7 +315,7 @@ export default function Lotes() {
                     onClick={() => handleSelectInsumo(insumo)}
                     className={`w-full rounded-2xl border p-4 text-left transition ${
                       isActive
-                        ? "border-emerald-200 bg-emerald-50/70"
+                        ? "border-teal-200 bg-teal-50/70"
                         : "border-slate-200 bg-white hover:bg-slate-50"
                     }`}
                   >
@@ -342,7 +342,7 @@ export default function Lotes() {
             type="button"
             onClick={handleOpenCreate}
             disabled={!selectedInsumo}
-            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-3 text-sm font-bold text-white shadow-sm shadow-teal-500/20 transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <CirclePlus className="h-4 w-4" />
             Crear lote nuevo
@@ -401,7 +401,7 @@ export default function Lotes() {
                         <span className="rounded-full bg-slate-50 px-3 py-1 text-[11px] font-bold text-slate-700">
                           Inicial: {lote.cantidad_inicial}
                         </span>
-                        <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">
+                        <span className="rounded-full bg-teal-50 px-3 py-1 text-[11px] font-bold text-teal-700">
                           Actual: {lote.cantidad_actual}
                         </span>
                         <span className="rounded-full bg-amber-50 px-3 py-1 text-[11px] font-bold text-amber-700">
@@ -447,7 +447,7 @@ export default function Lotes() {
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, codigo_lote: e.target.value }))
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
                   placeholder="Ej. LOT-UREA-01"
                 />
               </div>
@@ -465,7 +465,7 @@ export default function Lotes() {
                         cantidad_inicial: e.target.value,
                       }))
                     }
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
                     placeholder="Ej. 100"
                   />
                 </div>
@@ -481,7 +481,7 @@ export default function Lotes() {
                         fecha_vencimiento: e.target.value,
                       }))
                     }
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
                   />
                 </div>
               </div>
@@ -497,7 +497,7 @@ export default function Lotes() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {saving ? (
                     <>

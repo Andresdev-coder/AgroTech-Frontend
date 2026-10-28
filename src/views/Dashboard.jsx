@@ -4,8 +4,6 @@ import {
   Layers,
   AlertTriangle,
   DollarSign,
-  ArrowUpRight,
-  ArrowDownRight,
   CloudSun,
   Droplets,
   Wind,
@@ -14,7 +12,9 @@ import {
   Loader2,
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
+import { Link } from "react-router-dom";
 import { dashboardService } from "../services/dashboardServices";
+import { climaService } from "../services/climaService";
 
 // Mapeo dinámico para convertir los strings del backend en componentes de Lucide reales
 const ICON_MAP = {
@@ -30,6 +30,23 @@ export default function Dashboard() {
   const [pieData, setPieData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [weather, setWeather] = useState(null);
+  const [weatherError, setWeatherError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    climaService
+      .getClima()
+      .then((response) => {
+        if (active) setWeather(response);
+      })
+      .catch(() => {
+        if (active) setWeatherError(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const fetchDashboardData = async () => {
@@ -57,9 +74,9 @@ export default function Dashboard() {
 
         setError(null);
       } catch (err) {
-        console.error("Error conectando con la API de AgroTech:", err);
+        console.error("Error conectando con la API de AgroNova:", err);
         setError(
-          "No se pudo obtener sincronización con el servidor de AgroTech.",
+          "No se pudo obtener sincronización con el servidor de AgroNova.",
         );
       } finally {
         setLoading(false);
@@ -74,7 +91,7 @@ export default function Dashboard() {
       <div className="h-[70vh] w-full flex flex-col items-center justify-center gap-3">
         <Loader2 className="h-10 w-10 text-emerald-600 animate-spin" />
         <p className="text-sm font-semibold text-slate-500 animate-pulse">
-          Consultando API de AgroTech...
+          Consultando API de AgroNova...
         </p>
       </div>
     );
@@ -120,13 +137,24 @@ export default function Dashboard() {
     },
   ];
 
-  const clima = data?.clima || {
-    temperatura: "29°C",
-    condicion: "Parcialmente nublado",
-    humedad: "74%",
-    viento: "12 km/h",
-    presion: "1012 hPa",
-  };
+  const clima = weather?.actual
+    ? {
+        temperatura: `${weather.actual.temperatura}°C`,
+        condicion: weather.actual.descripcion,
+        humedad: `${weather.actual.humedad}%`,
+        viento: `${Math.round(weather.actual.viento * 3.6)} km/h`,
+        presion: `${weather.actual.presion} hPa`,
+      }
+    : {
+        temperatura: "—",
+        condicion: weatherError ? "Clima no disponible" : "Consultando clima…",
+        humedad: "—",
+        viento: "—",
+        presion: "—",
+      };
+  const weatherPlace = weather?.ubicacion
+    ? `${weather.ubicacion.ciudad}${weather.ubicacion.estado ? `, ${weather.ubicacion.estado}` : ""}`
+    : "Yopal, Casanare";
 
   return (
     <div className="space-y-6">
@@ -142,7 +170,11 @@ export default function Dashboard() {
         </div>
         <div className="bg-white border border-slate-200/60 px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 shadow-xs flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          17 de Junio, 2026
+          {new Date().toLocaleDateString("es-CO", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          })}
         </div>
       </div>
 
@@ -150,6 +182,9 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {kpis.map((kpi, index) => {
           const IconComponent = ICON_MAP[kpi.icon] || Boxes;
+          const displayValue = kpi.title === "Ventas del Mes"
+            ? new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(Number(kpi.value || 0))
+            : kpi.value;
           return (
             <div
               key={index}
@@ -160,33 +195,11 @@ export default function Dashboard() {
                   {kpi.title}
                 </span>
                 <h3 className="text-2xl font-extrabold text-slate-800 tracking-tight">
-                  {kpi.value}
+                  {displayValue}
                 </h3>
                 <p className="text-xs text-slate-400 font-medium">
                   {kpi.subtitle}
                 </p>
-                <div className="flex items-center gap-1.5 pt-1">
-                  <span
-                    className={`inline-flex items-center gap-0.5 text-xs font-bold px-1.5 py-0.5 rounded-md ${
-                      kpi.title === "Lotes Críticos"
-                        ? "text-red-600 bg-red-50"
-                        : kpi.isPositive
-                          ? "text-emerald-600 bg-emerald-50"
-                          : "text-red-600 bg-red-50"
-                    }`}
-                  >
-                    {kpi.title !== "Lotes Críticos" &&
-                      (kpi.isPositive ? (
-                        <ArrowUpRight className="h-3 w-3" />
-                      ) : (
-                        <ArrowDownRight className="h-3 w-3" />
-                      ))}
-                    {kpi.trend}
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-medium">
-                    {kpi.trendText}
-                  </span>
-                </div>
               </div>
               <div
                 className={`p-3 rounded-xl ${kpi.iconBg || "bg-slate-50 text-slate-600"} flex items-center justify-center`}
@@ -326,7 +339,7 @@ export default function Dashboard() {
               <span>Clima Actual</span>
             </div>
             <h4 className="text-sm font-bold text-slate-700 mt-0.5">
-              Yopal, Casanare
+              {weatherPlace}
             </h4>
           </div>
           <div className="flex items-center justify-between py-2">
@@ -374,7 +387,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Tabla Inferior: Movimientos FIFO desde FastAPI */}
+      {/* Tabla de lotes recibidos recientemente */}
       <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-xs">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
@@ -383,16 +396,16 @@ export default function Dashboard() {
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-800">
-                Movimientos Recientes
+                Ingresos recientes
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Historial de transacciones bajo el método FIFO (PEPS)
+                Lotes registrados recientemente
               </p>
             </div>
           </div>
-          <button className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition">
-            Ver historial completo
-          </button>
+          <Link to="/inventario" className="text-xs font-semibold text-teal-700 hover:text-teal-800 transition">
+            Ver inventario
+          </Link>
         </div>
 
         <div className="overflow-x-auto">

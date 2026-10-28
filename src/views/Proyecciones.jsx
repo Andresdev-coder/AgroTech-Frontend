@@ -92,7 +92,7 @@ export default function Proyecciones() {
     productos_en_riesgo: 0,
   };
 
-  const proyecciones = data?.proyecciones || [];
+  const proyecciones = useMemo(() => data?.proyecciones || [], [data?.proyecciones]);
 
   const maxDays = useMemo(() => {
     const values = proyecciones
@@ -107,7 +107,7 @@ export default function Proyecciones() {
       Alerta: 0,
       Moderado: 0,
       Seguro: 0,
-      "Sin datos": 0,
+      "Sin historial": 0,
     };
 
     proyecciones.forEach((item) => {
@@ -121,7 +121,7 @@ export default function Proyecciones() {
       { name: "Alerta", value: buckets.Alerta, color: "#f59e0b" },
       { name: "Moderado", value: buckets.Moderado, color: "#64748b" },
       { name: "Seguro", value: buckets.Seguro, color: "#10b981" },
-      { name: "Sin datos", value: buckets["Sin datos"], color: "#94a3b8" },
+      { name: "Sin historial", value: buckets["Sin historial"], color: "#94a3b8" },
     ].filter((item) => item.value > 0);
   }, [proyecciones]);
 
@@ -145,14 +145,16 @@ export default function Proyecciones() {
     item.proyeccion_30_dias,
     item.proyeccion_90_dias,
     item.dias_cobertura ?? "Sin dato",
+    item.calidad_historial,
+    item.dias_con_ventas_90,
     item.estado,
   ]);
 
   const handleExportExcel = () => {
     downloadExcelHtml({
-      filename: "proyecciones-agrotech.xls",
-      title: "Proyecciones AgroTech",
-      subtitle: "Estimaciones de consumo y cobertura basadas en ventas recientes.",
+      filename: "proyecciones-agronova.xls",
+      title: "Proyecciones AgroNova",
+      subtitle: "Estimaciones de referencia con ventas ponderadas de los últimos 90 días.",
       headers: [
         "Producto",
         "Categoria",
@@ -162,6 +164,8 @@ export default function Proyecciones() {
         "Proyeccion 30d",
         "Proyeccion 90d",
         "Cobertura",
+        "Calidad del historial",
+        "Días con ventas (90d)",
         "Estado",
       ],
       rows: exportRows,
@@ -170,8 +174,8 @@ export default function Proyecciones() {
 
   const handleExportPdf = () => {
     openPrintableReport({
-      title: "Proyecciones AgroTech",
-      subtitle: "Estimaciones de consumo y cobertura basadas en ventas recientes.",
+      title: "Proyecciones AgroNova",
+      subtitle: "Estimaciones de referencia con ventas ponderadas de los últimos 90 días.",
       headers: [
         "Producto",
         "Categoria",
@@ -181,6 +185,8 @@ export default function Proyecciones() {
         "Proyeccion 30d",
         "Proyeccion 90d",
         "Cobertura",
+        "Calidad del historial",
+        "Días con ventas (90d)",
         "Estado",
       ],
       rows: exportRows,
@@ -210,14 +216,19 @@ export default function Proyecciones() {
             Proyecciones
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-slate-500">
-            Proyeccion de consumo basada en ventas recientes para anticipar quiebres de inventario y priorizar compras.
+            Estimación de demanda y cobertura a partir de las ventas registradas para orientar reposiciones.
           </p>
         </div>
 
         <div className="bg-white border border-slate-200/60 px-4 py-3 rounded-xl text-xs font-semibold text-slate-600 shadow-xs flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          Calculado con ventas de los ultimos 30 dias
+          Promedio ponderado de 30 y 90 días
         </div>
+      </div>
+
+      <div className="rounded-2xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-sm text-blue-900">
+        La estimación combina el ritmo de los últimos 30 días (65%) con el de los 60 días anteriores (35%).
+        Revisa los días con ventas: con poco historial, el resultado es orientativo y no contempla estacionalidad.
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -243,7 +254,7 @@ export default function Proyecciones() {
         <StatCard
           title="Productos evaluados"
           value={resumen.productos_evaluados}
-          subtitle="Con stock o ventas recientes"
+          subtitle="Inventario registrado"
           icon={<Boxes className="h-5 w-5" />}
           tone="slate"
         />
@@ -277,7 +288,7 @@ export default function Proyecciones() {
               Estado de cobertura
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Distribucion de productos segun su nivel de riesgo.
+              Distribución según cobertura estimada e historial disponible.
             </p>
           </div>
 
@@ -311,7 +322,7 @@ export default function Proyecciones() {
               Top productos en seguimiento
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Comparacion entre stock disponible y demanda estimada a 30 dias.
+              Comparación entre stock disponible y demanda estimada a 30 días.
             </p>
           </div>
 
@@ -384,7 +395,7 @@ export default function Proyecciones() {
                 Proyeccion por producto
               </h2>
               <p className="mt-1 text-sm text-slate-500">
-                Cobertura estimada y consumo historico reciente.
+                Cobertura estimada y detalle del historial utilizado.
               </p>
             </div>
             <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
@@ -433,6 +444,9 @@ export default function Proyecciones() {
                         <p className="mt-1 text-xs text-slate-500">
                           {item.categoria} · Stock actual {item.stock_actual}
                         </p>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Historial {item.calidad_historial?.toLowerCase() || "sin datos"} · {item.dias_con_ventas_90} días con ventas en 90 días
+                        </p>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-slate-500 lg:min-w-[300px]">
@@ -474,7 +488,7 @@ export default function Proyecciones() {
                       </div>
                       <div className="rounded-xl bg-slate-50 px-3 py-2">
                         <span className="block text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                          Proyeccion 90d
+                          Estimación 90d
                         </span>
                         {item.proyeccion_90_dias}
                       </div>

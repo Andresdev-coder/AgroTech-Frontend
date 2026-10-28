@@ -6,11 +6,9 @@ import {
   Gauge,
   Loader2,
   MapPin,
-  Search,
   ThermometerSun,
   Wind,
   Waves,
-  Sparkles,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { climaService } from "../services/climaService";
@@ -42,30 +40,20 @@ function StatCard({ title, value, subtitle, icon, tone = "emerald" }) {
 }
 
 export default function Clima() {
-  const [city, setCity] = useState("Yopal");
-  const [country, setCountry] = useState("CO");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const loadWeather = async (silent = false) => {
-    try {
-      silent ? setRefreshing(true) : setLoading(true);
-      const response = await climaService.getClima({ city, country });
-      setData(response);
-    } catch (error) {
-      console.error(error);
-      toast.error(
-        error?.response?.data?.detail ||
-          "No se pudo cargar el clima. Revisa la API key y la ubicacion.",
-      );
-    } finally {
-      silent ? setRefreshing(false) : setLoading(false);
-    }
-  };
 
   useEffect(() => {
-    loadWeather();
+    let active = true;
+    climaService.getClima()
+      .then((response) => { if (active) setData(response); })
+      .catch((error) => {
+        if (!active) return;
+        console.error(error);
+        toast.error(error?.response?.data?.detail || "No se pudo cargar el clima de Yopal.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   const actual = data?.actual || {
@@ -83,10 +71,11 @@ export default function Clima() {
   };
 
   const ubicacion = data?.ubicacion || {
-    ciudad: city,
-    pais: country,
+    ciudad: "Yopal",
+    pais: "CO",
     estado: "",
   };
+  const nombreUbicacion = [ubicacion.ciudad, ubicacion.estado, ubicacion.pais === "CO" ? "Colombia" : ubicacion.pais].filter(Boolean).join(", ");
 
   const isDay = useMemo(() => actual.icono?.endsWith("d"), [actual.icono]);
 
@@ -107,50 +96,21 @@ export default function Clima() {
         <div>
           <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-blue-700">
             <CloudSun className="h-3.5 w-3.5" />
-            OpenWeather en vivo
+            Actualización automática
           </div>
           <h1 className="mt-4 text-3xl font-black tracking-tight text-slate-800">
             Clima
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-slate-500">
-            Consulta el clima de tu zona para planear riego, aplicaciones y labores de campo.
+            Condiciones de Yopal para planear riego, aplicaciones y labores de campo. Se actualizan automáticamente cada 10 minutos.
           </p>
         </div>
 
         <div className="bg-white border border-slate-200/60 px-4 py-3 rounded-xl text-xs font-semibold text-slate-600 shadow-xs flex items-center gap-2">
           <span className={`h-2 w-2 rounded-full ${isDay ? "bg-amber-500" : "bg-slate-500"}`} />
-          {ubicacion.ciudad}, {ubicacion.pais}
+          {nombreUbicacion}
         </div>
       </div>
-
-      <section className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5">
-        <div className="grid gap-3 md:grid-cols-[1fr_auto_auto]">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white"
-              placeholder="Ciudad o municipio"
-            />
-          </div>
-          <input
-            value={country}
-            onChange={(e) => setCountry(e.target.value.toUpperCase())}
-            maxLength={2}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-emerald-500 focus:bg-white md:w-24"
-            placeholder="CO"
-          />
-          <button
-            type="button"
-            onClick={() => loadWeather(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm shadow-emerald-500/20 transition hover:bg-emerald-700"
-          >
-            {refreshing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            Consultar
-          </button>
-        </div>
-      </section>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.1fr_0.9fr]">
         <section className="bg-gradient-to-br from-emerald-600 via-emerald-500 to-cyan-500 rounded-3xl p-6 text-white shadow-xl shadow-emerald-500/20 overflow-hidden relative">
@@ -160,7 +120,7 @@ export default function Clima() {
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-white/80">
                   <MapPin className="h-4 w-4" />
-                  {ubicacion.ciudad}, {ubicacion.pais}
+          {nombreUbicacion}
                 </div>
                 <h2 className="mt-2 text-4xl font-black tracking-tight">
                   {actual.temperatura}°C

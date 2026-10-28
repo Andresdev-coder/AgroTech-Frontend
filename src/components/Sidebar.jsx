@@ -27,7 +27,7 @@ function getRoleLabel(roleKey) {
   const labels = {
     admin: "Administrador",
     bodeguero: "Bodeguero",
-    ventas: "Ventas",
+    ventas: "Cajero",
   };
 
   return labels[roleKey] || "Usuario";
@@ -58,7 +58,7 @@ export default function Sidebar() {
     let mounted = true;
 
     const loadAlertCount = async () => {
-      if (!canSee(["admin", "bodeguero"])) {
+      if (!["admin", "bodeguero"].includes(roleKey)) {
         return;
       }
 
@@ -105,7 +105,7 @@ export default function Sidebar() {
     { name: "Clima", path: "/clima", icon: CloudSun, allowedRoles: ["admin", "bodeguero", "ventas"] },
     { name: "Reportes", path: "/reportes", icon: FileText, allowedRoles: ["admin"] },
     { name: "Usuarios", path: "/usuarios", icon: Users, allowedRoles: ["admin"] },
-    { name: "Configuración", path: "/configuracion", icon: Settings, allowedRoles: ["admin"] },
+    { name: "Configuración", path: "/configuracion", icon: Settings, allowedRoles: ["admin", "bodeguero", "ventas"] },
   ];
 
   const renderLink = (item) => {
@@ -118,13 +118,13 @@ export default function Sidebar() {
         to={item.path}
         className={`flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 ${
           isActive
-            ? "bg-emerald-50 text-emerald-700"
+            ? "bg-teal-50 text-teal-700"
             : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
         }`}
       >
         <div className="flex items-center gap-3">
           <Icon
-            className={`h-4.5 w-4.5 ${isActive ? "text-emerald-600" : "text-slate-400"}`}
+            className={`h-4.5 w-4.5 ${isActive ? "text-teal-600" : "text-slate-400"}`}
           />
           {item.name}
         </div>
@@ -138,17 +138,17 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="w-64 h-full bg-white border-r border-slate-100 flex flex-col justify-between p-4 shadow-xs select-none">
+    <aside className="h-dvh w-64 shrink-0 bg-white border-r border-slate-100 flex flex-col justify-between p-4 shadow-xs select-none">
       <div className="flex flex-col flex-1 overflow-y-auto no-scrollbar">
         <div className="flex items-center gap-2 px-3 py-2 mb-2">
-          <div className="h-8 w-8 rounded-lg bg-emerald-500 flex items-center justify-center text-white font-bold text-lg shadow-xs">
+          <div className="h-8 w-8 rounded-lg bg-teal-500 flex items-center justify-center text-white font-bold text-lg shadow-xs">
             A
           </div>
           <div>
             <h2 className="text-xl font-bold text-slate-800 tracking-tight leading-none">
-              AgroTech
+              AgroNova
             </h2>
-            <span className="text-[10px] text-emerald-600 font-medium tracking-wider uppercase">
+            <span className="text-[10px] text-teal-600 font-medium tracking-wider uppercase">
               SENA ADSO
             </span>
           </div>
@@ -171,7 +171,7 @@ export default function Sidebar() {
 
       <div className="border-t border-slate-100 pt-2.5 mt-2 space-y-0.5">
         <div className="flex items-center gap-3 px-3 py-1">
-          <div className="h-8 w-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-inner">
+          <div className="h-8 w-8 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold text-xs shadow-inner">
             {(displayName || "U").slice(0, 2).toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
