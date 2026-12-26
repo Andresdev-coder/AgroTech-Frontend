@@ -18,4 +18,18 @@ API.interceptors.request.use((config) => {
   return config;
 });
 
+// Si la sesión venció, vuelve al login en lugar de dejar la pantalla con errores.
+API.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const isLogin = error.config?.url?.includes("/api/auth/login");
+    if (error.response?.status === 401 && !isLogin) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.location.replace("/login");
+    }
+    return Promise.reject(error);
+  },
+);
+
 export default API;

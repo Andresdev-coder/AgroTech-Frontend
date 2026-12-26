@@ -12,6 +12,9 @@ export const inventarioService = {
     }
   },
 
+  updateInsumo: async (id, insumoData) =>
+    (await api.put(`/api/insumos/${id}`, insumoData)).data,
+
   // Crear un nuevo insumo agrícola
   createInsumo: async (insumoData) => {
     try {

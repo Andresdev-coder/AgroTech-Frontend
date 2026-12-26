@@ -45,20 +45,6 @@ function SectionHeader({ icon, title, subtitle, action = null }) {
   );
 }
 
-function SmallPill({ label, tone = "slate" }) {
-  const tones = {
-    teal: "bg-teal-50 text-teal-700 border-teal-100",
-    slate: "bg-slate-50 text-slate-700 border-slate-200",
-    amber: "bg-amber-50 text-amber-700 border-amber-100",
-  };
-
-  return (
-    <span className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold ${tones[tone]}`}>
-      {label}
-    </span>
-  );
-}
-
 function FieldLabel({ children }) {
   return (
     <label className="mb-2 block text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">
@@ -102,7 +88,7 @@ export default function Ventas() {
         setVentas(ventasData);
       } catch (error) {
         console.error(error);
-        toast.error("No fue posible cargar el modulo de ventas.");
+        toast.error("No fue posible cargar el módulo de ventas.");
       } finally {
         setLoading(false);
       }
@@ -124,10 +110,14 @@ export default function Ventas() {
     [lotes, selectedLoteId],
   );
 
-  const lotesActivos = useMemo(
-    () => lotes.filter((item) => Number(item.cantidad_actual) > 0),
-    [lotes],
-  );
+  const { lotesActivos, lotesVencidos } = useMemo(() => {
+    const hoy = new Date().toLocaleDateString("en-CA"); // AAAA-MM-DD en hora local
+    const conStock = lotes.filter((item) => Number(item.cantidad_actual) > 0);
+    return {
+      lotesActivos: conStock.filter((item) => item.fecha_vencimiento > hoy),
+      lotesVencidos: conStock.filter((item) => item.fecha_vencimiento <= hoy),
+    };
+  }, [lotes]);
 
   const filteredInsumos = useMemo(() => {
     const query = productSearch.trim().toLowerCase();
@@ -517,7 +507,7 @@ export default function Ventas() {
       <div className="h-[70vh] w-full flex flex-col items-center justify-center gap-3">
         <Loader2 className="h-10 w-10 animate-spin text-teal-600" />
         <p className="text-sm font-semibold text-slate-500 animate-pulse">
-          Cargando modulo de ventas...
+          Cargando módulo de ventas...
         </p>
       </div>
     );
@@ -527,15 +517,11 @@ export default function Ventas() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-700">
-            <ReceiptText className="h-3.5 w-3.5" />
-            Modulo comercial
-          </div>
-          <h1 className="mt-4 text-3xl font-black tracking-tight text-slate-800">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-800">
             Ventas
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-slate-500">
-            Crea facturas con varias lineas, controla el stock por lote y descarga el comprobante en PDF sin salir del modulo.
+            Arma la factura, confírmala e imprime el recibo.
           </p>
         </div>
 
@@ -559,13 +545,13 @@ export default function Ventas() {
           <SectionHeader
             icon={<ArrowRightLeft className="h-5 w-5" />}
             title="Agregar a factura"
-            subtitle="Selecciona producto, lote y agrega varias lineas."
+            subtitle="Selecciona producto, lote y agrega varias líneas."
           />
 
           <div className="mt-5 space-y-4">
             <div>
               <FieldLabel>Insumo / Producto</FieldLabel>
-              <div className="relative mb-2">
+              {insumos.length > 8 && <div className="relative mb-2">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
@@ -574,7 +560,7 @@ export default function Ventas() {
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
                   placeholder="Buscar producto..."
                 />
-              </div>
+              </div>}
               <select
                 value={selectedInsumoId}
                 onChange={handleInsumoChange}
@@ -591,7 +577,7 @@ export default function Ventas() {
 
             <div>
               <FieldLabel>Lote disponible</FieldLabel>
-              <div className="relative mb-2">
+              {lotesActivos.length > 8 && <div className="relative mb-2">
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
@@ -601,7 +587,7 @@ export default function Ventas() {
                   placeholder="Buscar lote..."
                   disabled={!selectedInsumoId || loadingLotes}
                 />
-              </div>
+              </div>}
               <select
                 value={selectedLoteId}
                 onChange={(e) => setSelectedLoteId(e.target.value)}
@@ -617,11 +603,16 @@ export default function Ventas() {
                   </option>
                 ))}
               </select>
+              {lotesVencidos.length > 0 && (
+                <p className="mt-2 text-sm text-red-600">
+                  Vencidos, no se pueden vender: {lotesVencidos.map((item) => item.codigo_lote).join(", ")}
+                </p>
+              )}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <FieldLabel>Cantidad</FieldLabel>
+                <FieldLabel>Cantidad{selectedLote ? ` (quedan ${availableForSelectedLot})` : ""}</FieldLabel>
                 <input
                   type="number"
                   min="1"
@@ -652,32 +643,6 @@ export default function Ventas() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                Resumen de linea
-              </p>
-              <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                <div>
-                  <p className="text-xs font-semibold text-slate-900">Producto</p>
-                  <p className="mt-1 text-sm text-slate-600">
-                    {selectedInsumo?.nombre || "Sin seleccionar"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-slate-900">Lote</p>
-                  <p className="mt-1 text-sm text-slate-600">
-                    {selectedLote?.codigo_lote || "Sin seleccionar"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-slate-900">Disponible</p>
-                  <p className="mt-1 text-sm text-teal-700 font-bold">
-                    {availableForSelectedLot}
-                  </p>
-                </div>
-              </div>
-            </div>
-
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <FieldLabel>Cliente</FieldLabel>
@@ -704,7 +669,7 @@ export default function Ventas() {
             <button
               type="button"
               onClick={handleAddToCart}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-3 text-sm font-bold text-white shadow-sm shadow-teal-500/20 transition hover:bg-teal-700"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-teal-600 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-700 transition hover:bg-teal-100"
             >
               <Plus className="h-4 w-4" />
               Agregar a factura
@@ -717,53 +682,12 @@ export default function Ventas() {
             <div className="flex flex-col gap-4">
               <SectionHeader
                 icon={<ReceiptText className="h-5 w-5" />}
-                title="Factura en construccion"
-                subtitle="Suma varias lineas antes de confirmar la venta."
-                action={
-                  <button
-                    type="button"
-                    onClick={handleSubmitFactura}
-                    disabled={submitting || cart.length === 0}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Registrando...
-                      </>
-                    ) : (
-                      <>
-                        <ReceiptText className="h-4 w-4" />
-                        Confirmar factura
-                      </>
-                    )}
-                  </button>
-                }
+                title="Factura en construcción"
+                subtitle="Suma varias líneas antes de confirmar la venta."
               />
 
-              <div className="grid gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 md:grid-cols-[auto_1fr] md:items-center">
-                <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                    Factura actual
-                  </p>
-                  <p className="text-2xl font-black tracking-tight text-slate-900">
-                    {invoiceNumber}
-                  </p>
-                  <p className="text-sm text-slate-500">
-                    {lastFactura?.fecha_venta || "Pendiente"}
-                  </p>
-                </div>
-                <p className="text-sm text-slate-500 md:text-right">
-                  Usa la busqueda rapida para encontrar productos dentro del carrito.
-                </p>
-              </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <SmallPill label={`Cliente: ${clienteNombre || "Consumidor final"}`} tone="teal" />
-                <SmallPill label={`NIT: ${clienteNit || "-"}`} tone="slate" />
-              </div>
-
-              <div>
+              {cart.length > 4 && <div>
                 <FieldLabel>Buscar en carrito</FieldLabel>
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -775,14 +699,14 @@ export default function Ventas() {
                     placeholder="Buscar por producto o lote..."
                   />
                 </div>
-              </div>
+              </div>}
 
               <div className="grid gap-3">
                 {filteredCart.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-400">
                     {cartSearch.trim()
                       ? "No se encontraron coincidencias en el carrito."
-                      : "Aun no agregas productos a la factura."}
+                      : "Aún no agregas productos a la factura."}
                   </div>
                 ) : (
                   filteredCart.map((item) => {
@@ -895,7 +819,7 @@ export default function Ventas() {
                       Resumen final
                     </p>
                     <p className="text-sm text-slate-500">
-                      Ajusta descuento e IVA antes de descargar o confirmar la factura.
+                      Ajusta descuento e IVA antes de confirmar.
                     </p>
                   </div>
                   <div className="text-right">
@@ -946,17 +870,27 @@ export default function Ventas() {
                   <p>IVA aplicado: {formatCurrency(taxValue)}</p>
                   <p>Base gravable: {formatCurrency(taxableBase)}</p>
                   <p className="font-semibold text-slate-800">
-                    Lineas listas: {cart.length}
+                    Líneas listas: {cart.length}
                   </p>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+                <button
+                  type="button"
+                  onClick={handleSubmitFactura}
+                  disabled={submitting || cart.length === 0}
+                  className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 text-sm font-bold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ReceiptText className="h-4 w-4" />}
+                  {submitting ? "Registrando..." : "Confirmar factura"}
+                </button>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                      Consecutivo
+                      Última factura
                     </p>
                     <p className="text-sm font-black text-slate-900">
-                      {lastFactura?.consecutivo || invoiceNumber}
+                      {lastFactura ? invoiceNumber : "Aún no has registrado ninguna"}
                     </p>
                   </div>
                   <button

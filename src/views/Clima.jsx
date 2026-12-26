@@ -6,38 +6,11 @@ import {
   Gauge,
   Loader2,
   MapPin,
-  ThermometerSun,
   Wind,
   Waves,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { climaService } from "../services/climaService";
-
-function StatCard({ title, value, subtitle, icon, tone = "emerald" }) {
-  const tones = {
-    emerald: "bg-emerald-50 text-emerald-600",
-    amber: "bg-amber-50 text-amber-600",
-    blue: "bg-blue-50 text-blue-600",
-    slate: "bg-slate-50 text-slate-600",
-  };
-
-  return (
-    <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-xs flex items-start gap-4">
-      <div className={`grid h-12 w-12 place-items-center rounded-xl ${tones[tone]}`}>
-        {icon}
-      </div>
-      <div>
-        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-          {title}
-        </p>
-        <h3 className="mt-1 text-2xl font-extrabold text-slate-800 tracking-tight">
-          {value}
-        </h3>
-        <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
-      </div>
-    </div>
-  );
-}
 
 export default function Clima() {
   const [data, setData] = useState(null);
@@ -94,11 +67,7 @@ export default function Clima() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-blue-700">
-            <CloudSun className="h-3.5 w-3.5" />
-            Actualización automática
-          </div>
-          <h1 className="mt-4 text-3xl font-black tracking-tight text-slate-800">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-800">
             Clima
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-slate-500">
@@ -138,7 +107,7 @@ export default function Clima() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
                 <p className="text-[11px] uppercase tracking-[0.18em] text-white/70">
-                  Sensacion
+                  Sensación
                 </p>
                 <p className="mt-1 text-xl font-black">{actual.sensacion}°C</p>
               </div>
@@ -164,7 +133,7 @@ export default function Clima() {
 
         <section className="bg-white rounded-3xl border border-slate-100 shadow-xs p-5">
           <h2 className="text-lg font-bold tracking-tight text-slate-800">
-            Recomendacion operativa
+            Recomendación operativa
           </h2>
           <p className="mt-1 text-sm text-slate-500">
             Sugerencia basada en temperatura, humedad, nubosidad y viento.
@@ -176,7 +145,7 @@ export default function Clima() {
                 <Waves className="h-5 w-5" />
               </div>
               <p className="text-base font-bold text-slate-800">
-                {data?.recomendacion || "Sin recomendacion disponible."}
+                {data?.recomendacion || "Sin recomendación disponible."}
               </p>
             </div>
 
@@ -198,7 +167,7 @@ export default function Clima() {
               <div className="rounded-2xl bg-white p-4 border border-slate-100">
                 <div className="flex items-center gap-2 text-slate-400 text-xs font-bold uppercase tracking-[0.18em]">
                   <Gauge className="h-4 w-4 text-emerald-500" />
-                  Presion
+                  Presión
                 </div>
                 <p className="mt-2 text-2xl font-black text-slate-800">{actual.presion} hPa</p>
               </div>
@@ -212,30 +181,6 @@ export default function Clima() {
             </div>
           </div>
         </section>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-        <StatCard
-          title="Temperatura"
-          value={`${actual.temperatura}°C`}
-          subtitle="Condicion actual"
-          icon={<ThermometerSun className="h-5 w-5" />}
-          tone="amber"
-        />
-        <StatCard
-          title="Humedad"
-          value={`${actual.humedad}%`}
-          subtitle="Contenido de agua en el aire"
-          icon={<Droplets className="h-5 w-5" />}
-          tone="blue"
-        />
-        <StatCard
-          title="Viento"
-          value={`${actual.viento} m/s`}
-          subtitle="Velocidad de aire"
-          icon={<Wind className="h-5 w-5" />}
-          tone="slate"
-        />
       </div>
     </div>
   );

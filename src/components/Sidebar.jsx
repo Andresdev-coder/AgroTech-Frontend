@@ -11,17 +11,10 @@ import {
   Users,
   Settings,
   LogOut,
+  X,
 } from "lucide-react";
 import { alertasService } from "../services/alertasService";
-
-function getStoredUser() {
-  try {
-    const rawUser = localStorage.getItem("user");
-    return rawUser ? JSON.parse(rawUser) : null;
-  } catch {
-    return null;
-  }
-}
+import { getStoredUser } from "../utils/session";
 
 function getRoleLabel(roleKey) {
   const labels = {
@@ -33,7 +26,7 @@ function getRoleLabel(roleKey) {
   return labels[roleKey] || "Usuario";
 }
 
-export default function Sidebar() {
+export default function Sidebar({ open = false, onClose }) {
   const location = useLocation();
   const [alertCount, setAlertCount] = useState(0);
   const user = getStoredUser();
@@ -116,7 +109,9 @@ export default function Sidebar() {
       <Link
         key={item.path}
         to={item.path}
-        className={`flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 ${
+        onClick={onClose}
+        aria-current={isActive ? "page" : undefined}
+        className={`flex min-h-11 items-center justify-between px-3 lg:min-h-10 rounded-xl text-sm font-medium transition-all duration-150 ${
           isActive
             ? "bg-teal-50 text-teal-700"
             : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
@@ -128,8 +123,8 @@ export default function Sidebar() {
           />
           {item.name}
         </div>
-        {item.badge && (
-          <span className="bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+        {item.badge > 0 && (
+          <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
             {item.badge}
           </span>
         )}
@@ -138,7 +133,7 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className="h-dvh w-64 shrink-0 bg-white border-r border-slate-100 flex flex-col justify-between p-4 shadow-xs select-none">
+    <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 shrink-0 flex-col justify-between border-r border-slate-100 bg-white p-4 shadow-xs transition-[transform,visibility] duration-200 lg:visible lg:static lg:w-64 lg:translate-x-0 ${open ? "visible translate-x-0" : "invisible -translate-x-full"}`}>
       <div className="flex flex-col flex-1 overflow-y-auto no-scrollbar">
         <div className="flex items-center gap-2 px-3 py-2 mb-2">
           <div className="h-8 w-8 rounded-lg bg-teal-500 flex items-center justify-center text-white font-bold text-lg shadow-xs">
@@ -152,18 +147,21 @@ export default function Sidebar() {
               SENA ADSO
             </span>
           </div>
+          <button type="button" onClick={onClose} aria-label="Cerrar menú" className="ml-auto grid h-11 w-11 place-items-center rounded-xl text-slate-500 hover:bg-slate-50 lg:hidden">
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
         <div className="space-y-0.5 mb-3">
-          <span className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+          <span className="px-3 text-xs font-bold text-slate-500 block mb-1">
             Operaciones
           </span>
           <nav className="space-y-0.5">{operacionItems.filter((item) => canSee(item.allowedRoles)).map(renderLink)}</nav>
         </div>
 
         <div className="space-y-0.5">
-          <span className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-            Gestión y Sistema
+          <span className="px-3 text-xs font-bold text-slate-500 block mb-1">
+            Gestión y sistema
           </span>
           <nav className="space-y-0.5">{sistemaItems.filter((item) => canSee(item.allowedRoles)).map(renderLink)}</nav>
         </div>
@@ -178,17 +176,17 @@ export default function Sidebar() {
             <p className="text-xs font-semibold text-slate-800 truncate">
               {displayName}
             </p>
-            <p className="text-[10px] text-slate-400 truncate">{roleLabel}</p>
+            <p className="text-xs text-slate-500 truncate">{roleLabel}</p>
           </div>
         </div>
 
         <Link
           to="/login"
           onClick={handleLogout}
-          className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-red-500 hover:bg-red-50 transition-all duration-150 w-full"
+          className="flex min-h-11 items-center gap-3 px-3 rounded-xl text-sm lg:min-h-10 font-medium text-red-500 hover:bg-red-50 transition-all duration-150 w-full"
         >
           <LogOut className="h-4.5 w-4.5" />
-          Cerrar Sesión
+          Cerrar sesión
         </Link>
       </div>
     </aside>

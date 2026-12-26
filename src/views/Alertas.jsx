@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bell, Filter, Loader2, FileDown, Search, RefreshCcw } from "lucide-react";
+import { Filter, Loader2, FileDown, Search, RefreshCcw } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { Link } from "react-router-dom";
 import { alertasService } from "../services/alertasService";
@@ -20,7 +20,7 @@ function AlertBadge({ severity }) {
         styles[severity] || styles.media
       }`}
     >
-      {severity}
+      {severity === "critica" ? "crítica" : severity}
     </span>
   );
 }
@@ -141,15 +141,11 @@ export default function Alertas() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-red-700">
-            <Bell className="h-3.5 w-3.5" />
-            Centro de alertas
-          </div>
-          <h1 className="mt-4 text-3xl font-black tracking-tight text-slate-800">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-800">
             Alertas
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-slate-500">
-            Revisa lotes vencidos, proximos a vencer o con stock critico para actuar antes de que impacten la operacion.
+            Revisa lotes vencidos, próximos a vencer o con stock crítico para actuar antes de que impacten la operación.
           </p>
         </div>
 
@@ -191,7 +187,7 @@ export default function Alertas() {
                 {resumen.total} alertas detectadas en el inventario.
               </p>
             </div>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">
               {filteredAlertas.length} visibles
             </span>
           </div>
@@ -203,7 +199,7 @@ export default function Alertas() {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Buscar por producto, lote o categoria..."
+                placeholder="Buscar por producto, lote o categoría..."
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
               />
             </div>
@@ -216,7 +212,7 @@ export default function Alertas() {
                 className="bg-transparent outline-none"
               >
                 <option value="todas">Todas</option>
-                <option value="critica">Criticas</option>
+                <option value="critica">Críticas</option>
                 <option value="alta">Alta prioridad</option>
                 <option value="media">Media prioridad</option>
               </select>
@@ -261,7 +257,7 @@ export default function Alertas() {
                         <span className="block text-[10px] uppercase tracking-[0.18em] text-slate-400">
                           Vence
                         </span>
-                        {alerta.fecha_vencimiento}
+                        {alerta.fecha_vencimiento.split("-").reverse().join("/")}
                       </div>
                     </div>
                   </div>

@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+/* Colores que llegan desde la API del dashboard (iconBg y badgeStyle). */
+@source inline("{bg,text}-{teal,amber,red,blue}-{50,600}");
+
+@theme {
+  /* Un punto más oscuro que el original: se usa en textos pequeños. */
+  --color-slate-400: #6b7a90;
+}
+
 :root {
   --text: #6b6375;
   --text-h: #08060d;
@@ -19,7 +27,10 @@
 
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
-  color-scheme: light dark;
+  color-scheme: light;
+  --chart-grid: #e2e8f0;
+  --chart-text: #64748b;
+  --chart-surface: #fff;
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
@@ -41,6 +52,19 @@ html, body, #root {
 }
 
 body { overflow-x: hidden; }
+.dark { color-scheme: dark; --chart-grid: #334155; --chart-text: #cbd5e1; --chart-surface: #1e293b; }
+.dark .app-shell .text-teal-700,
+.dark .app-shell .text-teal-800 { color: #5eead4; }
+.dark .app-shell .text-blue-600 { color: #93c5fd; }
+.dark .app-shell .text-red-600 { color: #fca5a5; }
+.dark .app-shell .text-amber-600,
+.dark .app-shell .text-amber-700 { color: #fcd34d; }
+/* En celular, menos de 16px hace que iPhone acerque la pantalla al escribir. */
+@media (max-width: 639px) {
+  .app-shell input, .app-shell select, .app-shell textarea { font-size: 16px; }
+}
+button:not(:disabled) { cursor: pointer; }
+:focus-visible { outline: 2px solid #0d9488; outline-offset: 2px; }
 .dark .app-shell { color-scheme: dark; background-color: #0f172a; }
 .dark .app-shell .bg-white { background-color: #1e293b; }
 .dark .app-shell .bg-slate-50,

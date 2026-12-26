@@ -6,7 +6,6 @@ import {
   FileDown,
   Gauge,
   Loader2,
-  TrendingUp,
 } from "lucide-react";
 import {
   Bar,
@@ -119,7 +118,7 @@ export default function Proyecciones() {
     return [
       { name: "Crítico", value: buckets["Crítico"], color: "#ef4444" },
       { name: "Alerta", value: buckets.Alerta, color: "#f59e0b" },
-      { name: "Moderado", value: buckets.Moderado, color: "#64748b" },
+      { name: "Moderado", value: buckets.Moderado, color: "#3b82f6" },
       { name: "Seguro", value: buckets.Seguro, color: "#10b981" },
       { name: "Sin historial", value: buckets["Sin historial"], color: "#94a3b8" },
     ].filter((item) => item.value > 0);
@@ -208,21 +207,12 @@ export default function Proyecciones() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
-            <TrendingUp className="h-3.5 w-3.5" />
-            Planeacion comercial
-          </div>
-          <h1 className="mt-4 text-3xl font-black tracking-tight text-slate-800">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-800">
             Proyecciones
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-slate-500">
             Estimación de demanda y cobertura a partir de las ventas registradas para orientar reposiciones.
           </p>
-        </div>
-
-        <div className="bg-white border border-slate-200/60 px-4 py-3 rounded-xl text-xs font-semibold text-slate-600 shadow-xs flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          Promedio ponderado de 30 y 90 días
         </div>
       </div>
 
@@ -250,7 +240,7 @@ export default function Proyecciones() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Productos evaluados"
           value={resumen.productos_evaluados}
@@ -266,7 +256,7 @@ export default function Proyecciones() {
           tone="emerald"
         />
         <StatCard
-          title="Demanda 30 dias"
+          title="Demanda 30 días"
           value={resumen.demanda_estimada_30_dias}
           subtitle="Consumo estimado"
           icon={<ArrowUpRight className="h-5 w-5" />}
@@ -303,14 +293,15 @@ export default function Proyecciones() {
                   cy="50%"
                   innerRadius={62}
                   outerRadius={92}
-                  paddingAngle={3}
+                  paddingAngle={estadoChartData.length > 1 ? 3 : 0}
+                  isAnimationActive={false}
                 >
                   {estadoChartData.map((entry, index) => (
                     <Cell key={`estado-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
                 <Tooltip />
-                <Legend />
+                <Legend formatter={(value) => <span className="text-sm text-slate-600">{value}</span>} />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -328,49 +319,39 @@ export default function Proyecciones() {
 
           <div className="mt-5 h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={topRiskProducts}
-                margin={{ top: 10, right: 8, left: 0, bottom: 10 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fontSize: 11 }}
-                  angle={-12}
-                  textAnchor="end"
-                  height={60}
-                  interval={0}
-                />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="stock" fill="#10b981" radius={[8, 8, 0, 0]} name="Stock" />
-                <Bar dataKey="demanda" fill="#f59e0b" radius={[8, 8, 0, 0]} name="Demanda 30d" />
+              <BarChart data={topRiskProducts} layout="vertical" margin={{ top: 0, right: 16, left: 0, bottom: 0 }} barGap={2}>
+                <CartesianGrid horizontal={false} stroke="var(--chart-grid)" />
+                <XAxis type="number" tick={{ fontSize: 12, fill: "var(--chart-text)" }} axisLine={false} tickLine={false} />
+                <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 12, fill: "var(--chart-text)" }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={{ background: "var(--chart-surface)", borderColor: "var(--chart-grid)", borderRadius: 12 }} cursor={{ fill: "var(--chart-grid)", opacity: 0.4 }} />
+                <Legend formatter={(value) => <span className="text-sm text-slate-600">{value}</span>} />
+                <Bar dataKey="stock" fill="#10b981" radius={[0, 4, 4, 0]} maxBarSize={18} name="Stock" isAnimationActive={false} />
+                <Bar dataKey="demanda" fill="#f59e0b" radius={[0, 4, 4, 0]} maxBarSize={18} name="Demanda 30 días" isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </section>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[0.85fr_1.15fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5">
           <h2 className="text-lg font-bold tracking-tight text-slate-800">
             Lectura ejecutiva
           </h2>
           <p className="mt-1 text-sm text-slate-500">
-            Una vista rapida para detectar cuando un producto se quedara corto segun su ritmo de venta.
+            Una vista rápida para detectar cuándo un producto se quedará corto según su ritmo de venta.
           </p>
 
           <div className="mt-5 space-y-3">
             <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
-                Cobertura mas extensa
+                Cobertura más extensa
               </p>
               <p className="mt-1 text-2xl font-black text-slate-800">
-                {maxDays ? `${maxDays} dias` : "Sin datos"}
+                {maxDays ? `${maxDays} días` : "Sin datos"}
               </p>
               <p className="mt-1 text-sm text-slate-500">
-                Horizonte maximo de inventario disponible.
+                Horizonte máximo de inventario disponible.
               </p>
             </div>
 
@@ -382,7 +363,7 @@ export default function Proyecciones() {
                 {proyecciones.filter((item) => item.estado !== "Seguro").length}
               </p>
               <p className="mt-1 text-sm text-slate-500">
-                Requieren revision de compra o reposicion.
+                Requieren revisión de compra o reposición.
               </p>
             </div>
           </div>
@@ -392,7 +373,7 @@ export default function Proyecciones() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold tracking-tight text-slate-800">
-                Proyeccion por producto
+                Proyección por producto
               </h2>
               <p className="mt-1 text-sm text-slate-500">
                 Cobertura estimada y detalle del historial utilizado.
@@ -421,7 +402,7 @@ export default function Proyecciones() {
                     : item.estado === "Alerta"
                       ? "bg-amber-50 text-amber-700 border-amber-100"
                       : item.estado === "Moderado"
-                        ? "bg-slate-50 text-slate-700 border-slate-200"
+                        ? "bg-blue-50 text-blue-700 border-blue-100"
                         : "bg-emerald-50 text-emerald-700 border-emerald-100";
 
                 return (
@@ -452,7 +433,7 @@ export default function Proyecciones() {
                       <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-slate-500 lg:min-w-[300px]">
                         <div className="rounded-xl bg-slate-50 px-3 py-2">
                           <span className="block text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                            30 dias
+                            30 días
                           </span>
                           {item.proyeccion_30_dias}
                         </div>
@@ -460,7 +441,7 @@ export default function Proyecciones() {
                           <span className="block text-[10px] uppercase tracking-[0.18em] text-slate-400">
                             Cobertura
                           </span>
-                          {item.dias_cobertura ? `${item.dias_cobertura} dias` : "Sin consumo"}
+                          {item.dias_cobertura ? `${item.dias_cobertura} días` : "Sin consumo"}
                         </div>
                       </div>
                     </div>

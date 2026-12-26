@@ -18,7 +18,7 @@ export const authService = {
         error?.response?.data?.message ||
         "No fue posible validar el acceso.";
 
-      throw new Error(message);
+      throw new Error(message, { cause: error });
     }
   },
 };

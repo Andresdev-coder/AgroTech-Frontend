@@ -14,8 +14,32 @@ import {
 import { inventarioService } from "../services/inventarioService";
 import { lotesService } from "../services/lotesService";
 import { movimientosService } from "../services/movimientosService";
+import { downloadExcelHtml } from "../utils/exportReports";
 import { toast } from "react-hot-toast";
 import { useSearchParams } from "react-router-dom";
+
+const EMPTY_INSUMO = {
+  nombre: "",
+  categoria: "Fertilizantes",
+  stock_minimo: "",
+  unidad_medida: "kg",
+};
+
+const ESTADO_STYLES = {
+  Seguro: ["bg-teal-50 text-teal-700", "bg-teal-500"],
+  Alerta: ["bg-amber-50 text-amber-700", "bg-amber-500"],
+  "Crítico": ["bg-red-50 text-red-600", "bg-red-500"],
+};
+
+function EstadoBadge({ estado }) {
+  const [badge, dot] = ESTADO_STYLES[estado] || ESTADO_STYLES["Crítico"];
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${badge}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+      {estado}
+    </span>
+  );
+}
 
 export default function Inventario() {
   const [searchParams] = useSearchParams();
@@ -26,14 +50,10 @@ export default function Inventario() {
   const [selectedEstado, setSelectedEstado] = useState("Todos");
 
   // Estados para el Modal de creación
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(() => searchParams.get("nuevo") === "1");
+  const [editingId, setEditingId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [nuevoInsumo, setNuevoInsumo] = useState({
-    nombre: "",
-    categoria: "Fertilizantes",
-    stock_minimo: "",
-    unidad_medida: "kg",
-  });
+  const [nuevoInsumo, setNuevoInsumo] = useState(EMPTY_INSUMO);
 
   // Estados para el Modal de Lotes
   const [isLotesModalOpen, setIsLotesModalOpen] = useState(false);
@@ -92,6 +112,23 @@ export default function Inventario() {
     window.dispatchEvent(new Event("agrotech:inventory-updated"));
   };
 
+  const openCreate = () => {
+    setEditingId(null);
+    setNuevoInsumo(EMPTY_INSUMO);
+    setIsModalOpen(true);
+  };
+
+  const openEdit = (insumo) => {
+    setEditingId(insumo.id);
+    setNuevoInsumo({
+      nombre: insumo.nombre,
+      categoria: insumo.categoria,
+      stock_minimo: insumo.stock_minimo,
+      unidad_medida: insumo.unidad_medida,
+    });
+    setIsModalOpen(true);
+  };
+
   // Manejar cambios en los inputs del formulario
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -114,25 +151,22 @@ export default function Inventario() {
 
     try {
       setIsSubmitting(true);
-      await inventarioService.createInsumo(nuevoInsumo);
+      if (editingId) {
+        await inventarioService.updateInsumo(editingId, nuevoInsumo);
+      } else {
+        await inventarioService.createInsumo(nuevoInsumo);
+      }
 
-      toast.success("¡Insumo registrado con éxito!");
-
-      setNuevoInsumo({
-        nombre: "",
-        categoria: "Fertilizantes",
-        stock_minimo: "",
-        unidad_medida: "kg",
-      });
+      toast.success(editingId ? "Insumo actualizado." : "¡Insumo registrado con éxito!");
       setIsModalOpen(false);
       await cargarInventario();
       notifyInventoryUpdated();
     } catch (error) {
-      console.error("Error al registrar el insumo:", error);
+      console.error("Error al guardar el insumo:", error);
 
       // 💥 NOTIFICACIÓN DE ERROR: Captura el error de FastAPI de forma limpia
       const mensajeError =
-        error.response?.data?.detail || "Hubo un error al registrar el insumo.";
+        error.response?.data?.detail || "Hubo un error al guardar el insumo.";
       toast.error(mensajeError);
     } finally {
       setIsSubmitting(false);
@@ -212,7 +246,7 @@ export default function Inventario() {
     ) {
       // 👈 2. Tu validación preventiva elegante y SIN bloquear el navegador
       toast.error(
-        `Stock Insuficiente: Solo quedan ${loteSeleccionado.cantidad_actual} kg disponibles.`,
+        `Stock Insuficiente: Solo quedan ${loteSeleccionado.cantidad_actual} ${productoSeleccionado.unidad_medida} disponibles.`,
       );
       return;
     }
@@ -267,84 +301,93 @@ export default function Inventario() {
     return cumpleBusqueda && cumpleCategoria && cumpleEstado;
   });
 
+  const handleExport = () => {
+    if (!insumosFiltrados.length) {
+      toast.error("No hay insumos para exportar.");
+      return;
+    }
+
+    downloadExcelHtml({
+      filename: "inventario-agronova.xls",
+      title: "Inventario AgroNova",
+      subtitle: "Insumos según los filtros aplicados en pantalla.",
+      headers: ["ID", "Producto", "Categoría", "Stock mínimo", "Stock actual", "Unidad", "Estado"],
+      rows: insumosFiltrados.map((insumo) => [
+        insumo.id, insumo.nombre, insumo.categoria, insumo.stock_minimo,
+        insumo.stock_actual, insumo.unidad_medida, insumo.estado,
+      ]),
+    });
+  };
+
   const totalInsumos = insumos.length;
   const enAlerta = insumos.filter((i) => i.estado === "Alerta").length;
   const enCritico = insumos.filter((i) => i.estado === "Crítico").length;
 
   return (
-    <div className="space-y-6 p-6 bg-slate-50/50 min-h-screen relative">
+    <div className="space-y-5 lg:space-y-6">
       {/* Encabezado Principal */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-800 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">
             Inventario de Insumos
           </h1>
           <p className="text-sm text-slate-500 font-medium mt-0.5">
             Consulta existencias y gestiona entradas, salidas y lotes desde cada insumo.
           </p>
         </div>
-        <div className="flex items-center gap-2.5 self-end sm:self-auto">
-          <button className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-700 transition shadow-xs">
+        <div className="flex items-center gap-2.5">
+          <button type="button" onClick={handleExport} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-4 text-sm sm:flex-none font-bold text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-700 transition shadow-xs">
             <FileSpreadsheet className="h-4 w-4 text-teal-600" />
             Exportar
           </button>
           <button
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl transition shadow-sm shadow-teal-600/20 cursor-pointer"
+            onClick={openCreate}
+            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-4 text-sm font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition sm:flex-none"
           >
             <Plus className="h-4 w-4 stroke-[2.5]" />
-            Nuevo Insumo
+            Nuevo insumo
           </button>
         </div>
       </div>
 
       {/* Mini KPIs */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-4">
-          <div className="h-10 w-10 bg-teal-50 rounded-xl flex items-center justify-center text-teal-600">
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-4">
+          <div className="h-10 w-10 bg-teal-50 rounded-xl hidden sm:flex items-center justify-center text-teal-600">
             <Package className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Variedad de Ítems
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              Insumos
             </p>
             <h3 className="text-xl font-black text-slate-800 mt-0.5">
-              {totalInsumos}{" "}
-              <span className="text-xs font-medium text-slate-400">
-                Productos
-              </span>
+              {totalInsumos}
             </h3>
           </div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-4">
-          <div className="h-10 w-10 bg-amber-50 rounded-xl flex items-center justify-center text-amber-500">
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-4">
+          <div className="h-10 w-10 bg-amber-50 rounded-xl hidden sm:flex items-center justify-center text-amber-500">
             <AlertTriangle className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Stock Cercano al Mínimo
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              Stock bajo
             </p>
             <h3 className="text-xl font-black text-slate-800 mt-0.5">
-              {enAlerta}{" "}
-              <span className="text-xs font-medium text-slate-400">
-                En Alerta
-              </span>
+              {enAlerta}
             </h3>
           </div>
         </div>
-        <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-4">
-          <div className="h-10 w-10 bg-red-50 rounded-xl flex items-center justify-center text-red-500">
+        <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-4">
+          <div className="h-10 w-10 bg-red-50 rounded-xl hidden sm:flex items-center justify-center text-red-500">
             <AlertTriangle className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-              Desabastecimiento Crítico
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              Agotados
             </p>
             <h3 className="text-xl font-black text-slate-800 mt-0.5">
-              {enCritico}{" "}
-              <span className="text-xs font-medium text-slate-400">
-                Por Agotarse
-              </span>
+              {enCritico}
             </h3>
           </div>
         </div>
@@ -396,11 +439,42 @@ export default function Inventario() {
       </div>
 
       {/* Tabla de Insumos */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">
+      <ul className="space-y-3 md:hidden">
+        {insumosFiltrados.map((insumo) => (
+          <li key={insumo.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-xs">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-bold text-slate-800">{insumo.nombre}</p>
+                <p className="mt-0.5 text-xs text-slate-500">{insumo.categoria}</p>
+              </div>
+              <EstadoBadge estado={insumo.estado} />
+            </div>
+            <p className="mt-3 text-sm text-slate-500">
+              <strong className="text-xl text-slate-800">{insumo.stock_actual?.toLocaleString()}</strong>{" "}
+              {insumo.unidad_medida} · mínimo {insumo.stock_minimo}
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => openEdit(insumo)} className="min-h-11 rounded-xl border border-slate-200 text-sm font-bold text-slate-600">
+                Editar
+              </button>
+              <button type="button" onClick={() => handleAbrirLotes(insumo)} className="min-h-11 rounded-xl bg-teal-50 text-sm font-bold text-teal-700">
+                Gestionar lotes
+              </button>
+            </div>
+          </li>
+        ))}
+        {!insumosFiltrados.length && (
+          <li className="py-10 text-center text-sm text-slate-500">
+            {loading ? "Cargando inventario..." : "No hay insumos que coincidan con los filtros."}
+          </li>
+        )}
+      </ul>
+
+      <div className="hidden bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50/75 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider select-none">
+              <tr className="bg-slate-50/75 border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-wider select-none">
                 <th className="py-3.5 px-5">ID</th>
                 <th className="py-3.5 px-5">Producto / Insumo</th>
                 <th className="py-3.5 px-5">Categoría</th>
@@ -435,7 +509,7 @@ export default function Inventario() {
                       {insumo.nombre}
                     </td>
                     <td className="py-3.5 px-5">
-                      <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md text-[10px] font-bold">
+                      <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md text-xs font-bold">
                         {insumo.categoria}
                       </span>
                     </td>
@@ -447,33 +521,23 @@ export default function Inventario() {
                       {insumo.unidad_medida}
                     </td>
                     <td className="py-3.5 px-5 text-center">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                          insumo.estado === "Seguro"
-                            ? "bg-teal-50 text-teal-600"
-                            : insumo.estado === "Alerta"
-                              ? "bg-amber-50 text-amber-500"
-                              : "bg-red-50 text-red-500"
-                        }`}
-                      >
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            insumo.estado === "Seguro"
-                              ? "bg-teal-500"
-                              : insumo.estado === "Alerta"
-                                ? "bg-amber-500"
-                                : "bg-red-500"
-                          }`}
-                        />
-                        {insumo.estado}
-                      </span>
+                      <EstadoBadge estado={insumo.estado} />
                     </td>
-                    <td className="py-3.5 px-5 text-center">
+                    <td className="whitespace-nowrap py-3.5 px-5 text-center">
                       <button
+                        type="button"
+                        onClick={() => openEdit(insumo)}
+                        aria-label={`Editar ${insumo.nombre}`}
+                        className="mr-1 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-100"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handleAbrirLotes(insumo)}
                         className="text-xs font-bold text-teal-600 hover:text-teal-700 hover:underline bg-transparent border-0 cursor-pointer transition"
                       >
-                        Gestionar Lotes
+                        Gestionar lotes
                       </button>
                     </td>
                   </tr>
@@ -505,10 +569,12 @@ export default function Inventario() {
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <div>
                 <h2 className="text-base font-black text-slate-800 tracking-tight">
-                  Registrar Insumo Agrícola
+                  {editingId ? "Editar insumo" : "Registrar insumo agrícola"}
                 </h2>
-                <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                  Ingrese las propiedades base. El stock inicial iniciará en 0.
+                <p className="text-xs text-slate-400 font-medium mt-0.5">
+                  {editingId
+                    ? "Las existencias se cambian desde Gestionar lotes."
+                    : "El stock empieza en 0; luego agrega lotes."}
                 </p>
               </div>
               <button
@@ -522,7 +588,7 @@ export default function Inventario() {
 
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
                   Nombre del Producto
                 </label>
                 <input
@@ -539,7 +605,7 @@ export default function Inventario() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
                     Categoría
                   </label>
                   <select
@@ -557,7 +623,7 @@ export default function Inventario() {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
                     Unidad de Medida
                   </label>
                   <select
@@ -575,14 +641,15 @@ export default function Inventario() {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
                   Stock Mínimo de Alerta
                 </label>
                 <input
                   type="number"
                   name="stock_minimo"
                   required
-                  min="1"
+                  min="0"
+                  step="any"
                   placeholder="Ej. 50"
                   disabled={isSubmitting}
                   value={nuevoInsumo.stock_minimo}
@@ -611,7 +678,7 @@ export default function Inventario() {
                       Guardando...
                     </>
                   ) : (
-                    "Guardar Insumo"
+                    editingId ? "Guardar cambios" : "Guardar insumo"
                   )}
                 </button>
               </div>
@@ -637,7 +704,7 @@ export default function Inventario() {
                 <h2 className="text-base font-black text-slate-800 tracking-tight">
                   Trazabilidad de Lotes: {productoSeleccionado.nombre}
                 </h2>
-                <p className="text-[11px] text-slate-400 font-medium mt-0.5">
+                <p className="text-xs text-slate-400 font-medium mt-0.5">
                   Categoría: {productoSeleccionado.categoria} | Unidad:{" "}
                   {productoSeleccionado.unidad_medida}
                 </p>
@@ -688,7 +755,7 @@ export default function Inventario() {
                     </h3>
                     <form onSubmit={handleGuardarLote} className="space-y-3.5">
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
                           Código de Lote
                         </label>
                         <input
@@ -707,7 +774,7 @@ export default function Inventario() {
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
                           Cantidad Inicial ({productoSeleccionado.unidad_medida}
                           )
                         </label>
@@ -728,7 +795,7 @@ export default function Inventario() {
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
                           Fecha de Vencimiento
                         </label>
                         <input
@@ -766,7 +833,7 @@ export default function Inventario() {
                       className="space-y-3.5"
                     >
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
                           Seleccionar Lote de Origen
                         </label>
                         <select
@@ -796,7 +863,7 @@ export default function Inventario() {
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
                           Cantidad a Retirar (
                           {productoSeleccionado.unidad_medida})
                         </label>
@@ -818,7 +885,7 @@ export default function Inventario() {
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
                           Destino / Uso del Insumo
                         </label>
                         <input
@@ -837,7 +904,7 @@ export default function Inventario() {
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
                           Responsable / Operario
                         </label>
                         <input
@@ -859,7 +926,7 @@ export default function Inventario() {
                         type="submit"
                         className="w-full py-2 text-xs font-bold text-white bg-amber-500 hover:bg-amber-600 rounded-lg transition shadow-xs cursor-pointer text-center uppercase tracking-wider"
                       >
-                        📉 Confirmar Salida
+                        Confirmar salida
                       </button>
                     </form>
                   </>
@@ -889,14 +956,14 @@ export default function Inventario() {
                   <div className="overflow-x-auto border border-slate-100 rounded-xl shadow-xs max-h-[45vh] overflow-y-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="bg-slate-50/75 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider sticky top-0 bg-white">
-                          <th className="py-2.5 px-4">Código</th>
-                          <th className="py-2.5 px-4">Cant. Inicial</th>
-                          <th className="py-2.5 px-4 text-right">
+                        <tr className="bg-slate-50/75 border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-wider sticky top-0 bg-white">
+                          <th className="py-2.5 px-2 sm:px-4">Código</th>
+                          <th className="hidden py-2.5 px-2 sm:px-4 sm:table-cell">Cant. Inicial</th>
+                          <th className="py-2.5 px-2 sm:px-4 text-right">
                             Stock Disp.
                           </th>
-                          <th className="py-2.5 px-4 text-center">Vence</th>
-                          <th className="py-2.5 px-4 text-center">Acción</th>
+                          <th className="py-2.5 px-2 sm:px-4 text-center">Vence</th>
+                          <th className="py-2.5 px-2 sm:px-4 text-center">Acción</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-50 text-slate-600 font-medium">
@@ -905,16 +972,16 @@ export default function Inventario() {
                             key={lote.id_lote || lote.id}
                             className="hover:bg-slate-50/50 transition"
                           >
-                            <td className="py-2.5 px-4 font-mono font-bold text-slate-800">
+                            <td className="py-2.5 px-2 sm:px-4 font-mono font-bold text-slate-800">
                               {lote.codigo_lote}
                             </td>
-                            <td className="py-2.5 px-4 text-slate-400">
+                            <td className="hidden py-2.5 px-2 sm:px-4 sm:table-cell text-slate-400">
                               {lote.cantidad_inicial}{" "}
                               {productoSeleccionado.unidad_medida}
                             </td>
-                            <td className="py-2.5 px-4 text-right font-bold text-slate-800">
+                            <td className="py-2.5 px-2 sm:px-4 text-right font-bold text-slate-800">
                               <span
-                                className={`inline-block px-2 py-0.5 rounded-md text-[10px] ${
+                                className={`inline-block px-2 py-0.5 rounded-md text-xs ${
                                   lote.cantidad_actual === 0
                                     ? "bg-red-50 text-red-500"
                                     : "bg-teal-50 text-teal-600"
@@ -924,10 +991,10 @@ export default function Inventario() {
                                 {productoSeleccionado.unidad_medida}
                               </span>
                             </td>
-                            <td className="py-2.5 px-4 text-center text-slate-500 text-[11px]">
-                              {lote.fecha_vencimiento}
+                            <td className="py-2.5 px-2 sm:px-4 text-center text-slate-500 text-xs">
+                              {lote.fecha_vencimiento.split("-").reverse().join("/")}
                             </td>
-                            <td className="py-2.5 px-4 text-center">
+                            <td className="py-2.5 px-2 sm:px-4 text-center">
                               {/* Atajo rápido de UX: Si hacen clic aquí, abre directo la pestaña de salida con el lote precargado */}
                               <button
                                 type="button"
@@ -946,7 +1013,7 @@ export default function Inventario() {
                                       ?.focus();
                                   }, 50);
                                 }}
-                                className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 hover:text-amber-700 bg-transparent border-0 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                                className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 hover:text-amber-700 bg-transparent border-0 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                               >
                                 <ArrowDownRight className="h-3 w-3" />
                                 Retirar

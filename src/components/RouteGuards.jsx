@@ -1,18 +1,5 @@
 import { Navigate, Outlet } from "react-router-dom";
-
-function getStoredUser() {
-  try {
-    const rawUser = localStorage.getItem("user");
-    return rawUser ? JSON.parse(rawUser) : null;
-  } catch {
-    return null;
-  }
-}
-
-function getCurrentRole() {
-  const user = getStoredUser();
-  return (user?.rol || "").trim().toLowerCase();
-}
+import { getCurrentRole } from "../utils/session";
 
 function hasToken() {
   return Boolean(localStorage.getItem("token"));

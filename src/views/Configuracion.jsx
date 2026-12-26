@@ -60,8 +60,7 @@ export default function Configuracion() {
   return (
     <div className="w-full space-y-6">
       <header>
-        <span className="text-xs font-bold uppercase tracking-[.16em] text-teal-700">Sistema</span>
-        <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-800">Configuración</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-800">Configuración</h1>
         <p className="mt-1 text-sm text-slate-500">Apariencia y seguridad de tu cuenta de AgroNova.</p>
       </header>
 
