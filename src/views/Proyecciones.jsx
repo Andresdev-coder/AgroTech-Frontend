@@ -24,44 +24,37 @@ import { toast } from "react-hot-toast";
 import { proyeccionesService } from "../services/proyeccionesService";
 import { downloadExcelHtml, openPrintableReport } from "../utils/exportReports";
 
-function StatCard({ title, value, subtitle, icon, tone = "emerald" }) {
+function StatCard({ title, value, icon, tone = "brand" }) {
   const tones = {
-    emerald: "bg-emerald-50 text-emerald-600",
+    brand: "bg-brand-50 text-brand-600",
     amber: "bg-amber-50 text-amber-600",
     red: "bg-red-50 text-red-600",
     slate: "bg-slate-50 text-slate-600",
   };
 
   return (
-    <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-xs flex items-start gap-4">
-      <div className={`grid h-12 w-12 place-items-center rounded-xl ${tones[tone]}`}>
+    <div className="flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3 shadow-xs sm:p-4">
+      <div className={`hidden h-10 w-10 shrink-0 place-items-center rounded-xl sm:grid ${tones[tone]}`}>
         {icon}
       </div>
       <div>
-        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+        <p className="text-xs font-semibold text-slate-500">
           {title}
         </p>
-        <h3 className="mt-1 text-2xl font-extrabold text-slate-800 tracking-tight">
+        <h3 className="text-xl font-extrabold text-slate-800 tracking-tight">
           {value}
         </h3>
-        <p className="mt-1 text-xs text-slate-500">{subtitle}</p>
       </div>
     </div>
   );
 }
 
-function ProgressBar({ value }) {
-  const width = Math.max(0, Math.min(100, value));
-
-  return (
-    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-      <div
-        className="h-full rounded-full bg-emerald-500 transition-all"
-        style={{ width: `${width}%` }}
-      />
-    </div>
-  );
-}
+const ESTADO_STYLES = {
+  "Crítico": "bg-red-50 text-red-600",
+  Alerta: "bg-amber-50 text-amber-700",
+  Moderado: "bg-sky-50 text-sky-700",
+  Seguro: "bg-emerald-50 text-emerald-700",
+};
 
 export default function Proyecciones() {
   const [data, setData] = useState(null);
@@ -93,13 +86,6 @@ export default function Proyecciones() {
 
   const proyecciones = useMemo(() => data?.proyecciones || [], [data?.proyecciones]);
 
-  const maxDays = useMemo(() => {
-    const values = proyecciones
-      .map((item) => item.dias_cobertura)
-      .filter((value) => Number.isFinite(value) && value !== null);
-    return values.length ? Math.max(...values) : 0;
-  }, [proyecciones]);
-
   const estadoChartData = useMemo(() => {
     const buckets = {
       "Crítico": 0,
@@ -118,7 +104,7 @@ export default function Proyecciones() {
     return [
       { name: "Crítico", value: buckets["Crítico"], color: "#ef4444" },
       { name: "Alerta", value: buckets.Alerta, color: "#f59e0b" },
-      { name: "Moderado", value: buckets.Moderado, color: "#3b82f6" },
+      { name: "Moderado", value: buckets.Moderado, color: "#0ea5e9" },
       { name: "Seguro", value: buckets.Seguro, color: "#10b981" },
       { name: "Sin historial", value: buckets["Sin historial"], color: "#94a3b8" },
     ].filter((item) => item.value > 0);
@@ -126,8 +112,8 @@ export default function Proyecciones() {
 
   const topRiskProducts = useMemo(() => {
     return [...proyecciones]
-      .filter((item) => item.estado !== "Seguro")
-      .slice(0, 6)
+      .sort((a, b) => (a.dias_cobertura ?? 1e9) - (b.dias_cobertura ?? 1e9))
+      .slice(0, 5)
       .map((item) => ({
         name: item.producto,
         stock: item.stock_actual,
@@ -195,7 +181,7 @@ export default function Proyecciones() {
   if (loading) {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="h-10 w-10 animate-spin text-emerald-600" />
+        <Loader2 className="h-10 w-10 animate-spin text-brand-600" />
         <p className="text-sm font-semibold text-slate-500 animate-pulse">
           Cargando proyecciones comerciales...
         </p>
@@ -204,28 +190,21 @@ export default function Proyecciones() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-800">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-800">
             Proyecciones
           </h1>
-          <p className="mt-1 max-w-3xl text-sm text-slate-500">
-            Estimación de demanda y cobertura a partir de las ventas registradas para orientar reposiciones.
+          <p className="text-sm text-slate-500">
+            Demanda estimada con las ventas de los últimos 90 días. Con poco historial, es solo orientativa.
           </p>
         </div>
-      </div>
-
-      <div className="rounded-2xl border border-blue-100 bg-blue-50/60 px-4 py-3 text-sm text-blue-900">
-        La estimación combina el ritmo de los últimos 30 días (65%) con el de los 60 días anteriores (35%).
-        Revisa los días con ventas: con poco historial, el resultado es orientativo y no contempla estacionalidad.
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={handleExportExcel}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-xs transition hover:bg-slate-50"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-700 shadow-xs transition hover:bg-slate-50"
         >
           <FileDown className="h-4 w-4" />
           Excel
@@ -233,56 +212,50 @@ export default function Proyecciones() {
         <button
           type="button"
           onClick={handleExportPdf}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-xs transition hover:bg-slate-50"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold text-slate-700 shadow-xs transition hover:bg-slate-50"
         >
           <FileDown className="h-4 w-4" />
           PDF
         </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           title="Productos evaluados"
           value={resumen.productos_evaluados}
-          subtitle="Inventario registrado"
           icon={<Boxes className="h-5 w-5" />}
           tone="slate"
         />
         <StatCard
           title="Stock total"
           value={resumen.stock_total}
-          subtitle="Unidades disponibles"
           icon={<Gauge className="h-5 w-5" />}
-          tone="emerald"
+          tone="brand"
         />
         <StatCard
           title="Demanda 30 días"
           value={resumen.demanda_estimada_30_dias}
-          subtitle="Consumo estimado"
           icon={<ArrowUpRight className="h-5 w-5" />}
           tone="amber"
         />
         <StatCard
           title="En riesgo"
           value={resumen.productos_en_riesgo}
-          subtitle="Alertas de cobertura"
           icon={<AlertTriangle className="h-5 w-5" />}
           tone="red"
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <section className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <section className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4">
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-800">
+            <h2 className="text-sm font-bold text-slate-800">
               Estado de cobertura
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Distribución según cobertura estimada e historial disponible.
-            </p>
           </div>
 
-          <div className="mt-5 h-72">
+          <div className="mt-2 h-44">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -291,8 +264,9 @@ export default function Proyecciones() {
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  innerRadius={62}
-                  outerRadius={92}
+                  stroke="none"
+                  innerRadius={42}
+                  outerRadius={62}
                   paddingAngle={estadoChartData.length > 1 ? 3 : 0}
                   isAnimationActive={false}
                 >
@@ -307,17 +281,14 @@ export default function Proyecciones() {
           </div>
         </section>
 
-        <section className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5">
+        <section className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4">
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-800">
-              Top productos en seguimiento
+            <h2 className="text-sm font-bold text-slate-800">
+              Stock frente a la demanda de 30 días
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Comparación entre stock disponible y demanda estimada a 30 días.
-            </p>
           </div>
 
-          <div className="mt-5 h-72">
+          <div className="mt-2 h-44">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={topRiskProducts} layout="vertical" margin={{ top: 0, right: 16, left: 0, bottom: 0 }} barGap={2}>
                 <CartesianGrid horizontal={false} stroke="var(--chart-grid)" />
@@ -325,7 +296,7 @@ export default function Proyecciones() {
                 <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 12, fill: "var(--chart-text)" }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ background: "var(--chart-surface)", borderColor: "var(--chart-grid)", borderRadius: 12 }} cursor={{ fill: "var(--chart-grid)", opacity: 0.4 }} />
                 <Legend formatter={(value) => <span className="text-sm text-slate-600">{value}</span>} />
-                <Bar dataKey="stock" fill="#10b981" radius={[0, 4, 4, 0]} maxBarSize={18} name="Stock" isAnimationActive={false} />
+                <Bar dataKey="stock" fill="var(--chart-brand)" radius={[0, 4, 4, 0]} maxBarSize={18} name="Stock" isAnimationActive={false} />
                 <Bar dataKey="demanda" fill="#f59e0b" radius={[0, 4, 4, 0]} maxBarSize={18} name="Demanda 30 días" isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
@@ -333,154 +304,53 @@ export default function Proyecciones() {
         </section>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <section className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5">
-          <h2 className="text-lg font-bold tracking-tight text-slate-800">
-            Lectura ejecutiva
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Una vista rápida para detectar cuándo un producto se quedará corto según su ritmo de venta.
+      <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xs">
+        <h2 className="px-4 pt-4 text-sm font-bold text-slate-800">Proyección por producto</h2>
+        {proyecciones.length === 0 ? (
+          <p className="px-4 py-10 text-center text-sm text-slate-500">
+            No hay datos suficientes para proyectar inventario.
           </p>
-
-          <div className="mt-5 space-y-3">
-            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
-                Cobertura más extensa
-              </p>
-              <p className="mt-1 text-2xl font-black text-slate-800">
-                {maxDays ? `${maxDays} días` : "Sin datos"}
-              </p>
-              <p className="mt-1 text-sm text-slate-500">
-                Horizonte máximo de inventario disponible.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-amber-700">
-                Productos en seguimiento
-              </p>
-              <p className="mt-1 text-2xl font-black text-slate-800">
-                {proyecciones.filter((item) => item.estado !== "Seguro").length}
-              </p>
-              <p className="mt-1 text-sm text-slate-500">
-                Requieren revisión de compra o reposición.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold tracking-tight text-slate-800">
-                Proyección por producto
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Cobertura estimada y detalle del historial utilizado.
-              </p>
-            </div>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-600">
-              {proyecciones.length} items
-            </span>
-          </div>
-
-          <div className="mt-5 space-y-3">
-            {proyecciones.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-400">
-                No hay datos suficientes para proyectar inventario.
-              </div>
-            ) : (
-              proyecciones.map((item) => {
-                const porcentajeCobertura =
-                  maxDays && item.dias_cobertura
-                    ? Math.min(100, (item.dias_cobertura / maxDays) * 100)
-                    : 0;
-
-                const severityStyle =
-                  item.estado === "Crítico"
-                    ? "bg-red-50 text-red-700 border-red-100"
-                    : item.estado === "Alerta"
-                      ? "bg-amber-50 text-amber-700 border-amber-100"
-                      : item.estado === "Moderado"
-                        ? "bg-blue-50 text-blue-700 border-blue-100"
-                        : "bg-emerald-50 text-emerald-700 border-emerald-100";
-
-                return (
-                  <div
-                    key={item.id_producto}
-                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-                  >
-                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-black text-slate-900 truncate">
-                            {item.producto}
-                          </p>
-                          <span
-                            className={`rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] ${severityStyle}`}
-                          >
-                            {item.estado}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-slate-500">
-                          {item.categoria} · Stock actual {item.stock_actual}
-                        </p>
-                        <p className="mt-1 text-xs text-slate-500">
-                          Historial {item.calidad_historial?.toLowerCase() || "sin datos"} · {item.dias_con_ventas_90} días con ventas en 90 días
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-slate-500 lg:min-w-[300px]">
-                        <div className="rounded-xl bg-slate-50 px-3 py-2">
-                          <span className="block text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                            30 días
-                          </span>
-                          {item.proyeccion_30_dias}
-                        </div>
-                        <div className="rounded-xl bg-slate-50 px-3 py-2">
-                          <span className="block text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                            Cobertura
-                          </span>
-                          {item.dias_cobertura ? `${item.dias_cobertura} días` : "Sin consumo"}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 space-y-2">
-                      <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-                        <span>Disponibilidad relativa</span>
-                        <span>{porcentajeCobertura.toFixed(0)}%</span>
-                      </div>
-                      <ProgressBar value={porcentajeCobertura} />
-                    </div>
-
-                    <div className="mt-4 grid grid-cols-1 gap-2 text-xs text-slate-500 sm:grid-cols-3">
-                      <div className="rounded-xl bg-slate-50 px-3 py-2">
-                        <span className="block text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                          Vendido 30d
-                        </span>
-                        {item.vendido_30_dias}
-                      </div>
-                      <div className="rounded-xl bg-slate-50 px-3 py-2">
-                        <span className="block text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                          Vendido 90d
-                        </span>
-                        {item.vendido_90_dias}
-                      </div>
-                      <div className="rounded-xl bg-slate-50 px-3 py-2">
-                        <span className="block text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                          Estimación 90d
-                        </span>
-                        {item.proyeccion_90_dias}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </section>
-      </div>
+        ) : (
+          <table className="mt-2 w-full text-left text-sm">
+            <thead className="border-b border-slate-100 text-xs text-slate-500">
+              <tr>
+                <th className="px-4 py-2 font-semibold">Producto</th>
+                <th className="hidden px-4 py-2 text-right font-semibold sm:table-cell">Stock</th>
+                <th className="hidden px-4 py-2 text-right font-semibold md:table-cell">Vendido 30 días</th>
+                <th className="hidden px-4 py-2 text-right font-semibold md:table-cell">Estimado 30 días</th>
+                <th className="hidden px-4 py-2 text-right font-semibold lg:table-cell">Estimado 90 días</th>
+                <th className="px-2 py-2 font-semibold sm:px-4">Alcanza para</th>
+                <th className="px-4 py-2 text-right font-semibold">Estado</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {proyecciones.map((item) => (
+                <tr key={item.id_producto} className="text-slate-600">
+                  <td className="px-4 py-2">
+                    <span className="block font-bold text-slate-800">{item.producto}</span>
+                    <span className="text-xs text-slate-500">
+                      {item.categoria}
+                      <span className="sm:hidden"> · stock {item.stock_actual}</span>
+                    </span>
+                  </td>
+                  <td className="hidden px-4 py-2 text-right font-bold tabular-nums text-slate-800 sm:table-cell">{item.stock_actual}</td>
+                  <td className="hidden px-4 py-2 text-right tabular-nums md:table-cell">{item.vendido_30_dias}</td>
+                  <td className="hidden px-4 py-2 text-right tabular-nums md:table-cell">{item.proyeccion_30_dias}</td>
+                  <td className="hidden px-4 py-2 text-right tabular-nums lg:table-cell">{item.proyeccion_90_dias}</td>
+                  <td className="px-2 py-2.5 tabular-nums sm:px-4">
+                    {item.dias_cobertura ? `${item.dias_cobertura} días` : "Sin ventas"}
+                  </td>
+                  <td className="px-4 py-2 text-right">
+                    <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-bold ${ESTADO_STYLES[item.estado] || "bg-slate-100 text-slate-600"}`}>
+                      {item.estado}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
     </div>
   );
 }

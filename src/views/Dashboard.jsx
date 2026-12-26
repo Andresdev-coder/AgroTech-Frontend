@@ -5,10 +5,6 @@ import {
   AlertTriangle,
   DollarSign,
   CloudSun,
-  Droplets,
-  Wind,
-  Gauge,
-  ArrowRightLeft,
   CheckCircle2,
   Loader2,
   Plus,
@@ -53,7 +49,7 @@ const compact = new Intl.NumberFormat("es-CO", {
 const formatDay = (iso, options) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("es-CO", options);
 
-const CARD = "bg-white rounded-2xl border border-slate-100 shadow-xs p-5";
+const CARD = "bg-white rounded-2xl border border-slate-100 shadow-xs p-4";
 
 function SalesTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
@@ -76,7 +72,6 @@ function SalesChart({ data }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-sm font-bold text-slate-800">Ventas de los últimos 14 días</h2>
-          <p className="mt-0.5 text-xs text-slate-500">Total facturado por día, IVA incluido</p>
         </div>
         <p className="text-xl font-extrabold tracking-tight text-slate-800">{currency.format(total)}</p>
       </div>
@@ -85,7 +80,7 @@ function SalesChart({ data }) {
           No hay ventas registradas en este periodo.
         </p>
       ) : (
-        <div className="mt-4 h-60 w-full">
+        <div className="mt-3 h-48 w-full">
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <AreaChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
@@ -108,9 +103,9 @@ function SalesChart({ data }) {
               <Area
                 type="linear"
                 dataKey="total"
-                stroke="#0d9488"
+                stroke="var(--chart-brand)"
                 strokeWidth={2}
-                fill="#0d9488"
+                fill="var(--chart-brand)"
                 fillOpacity={0.12}
                 activeDot={{ r: 5 }}
                 isAnimationActive={false}
@@ -153,7 +148,7 @@ export default function Dashboard() {
   if (loading) {
     return (
       <div className="h-[70vh] w-full flex flex-col items-center justify-center gap-3">
-        <Loader2 className="h-10 w-10 text-teal-600 animate-spin" />
+        <Loader2 className="h-10 w-10 text-brand-600 animate-spin" />
         <p className="text-sm font-semibold text-slate-500">Cargando el resumen...</p>
       </div>
     );
@@ -185,20 +180,19 @@ export default function Dashboard() {
   const estado = data?.estado_lotes || {};
   const totalLotes = estado.total || 0;
   const pieData = [
-    { name: "Lotes seguros", value: estado.verde || 0, color: "#10b981" },
-    { name: "Próximos a vencer", value: estado.amarillo || 0, color: "#f59e0b" },
-    { name: "Críticos o sin stock", value: estado.rojo || 0, color: "#ef4444" },
+    { name: "Seguros", value: estado.verde || 0, color: "#10b981" },
+    { name: "Por vencer", value: estado.amarillo || 0, color: "#f59e0b" },
+    { name: "Críticos", value: estado.rojo || 0, color: "#ef4444" },
   ];
   const actual = weather?.actual;
 
   return (
-    <div className="space-y-5 lg:space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-4">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">Dashboard</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Resumen de tu gestión agrícola al{" "}
-            {new Date().toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" })}
+          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Dashboard</h1>
+          <p className="text-sm text-slate-500 first-letter:uppercase">
+            {new Date().toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" })}
           </p>
         </div>
         <div className="flex gap-2">
@@ -214,7 +208,7 @@ export default function Dashboard() {
           {canSell && (
             <Link
               to="/ventas"
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-teal-700 px-4 text-sm font-bold text-white transition hover:bg-teal-800 sm:flex-none"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand-700 px-4 text-sm font-bold text-white transition hover:bg-brand-800 sm:flex-none"
             >
               <ShoppingBag className="h-4 w-4" />
               Nueva venta
@@ -223,7 +217,7 @@ export default function Dashboard() {
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {kpis.map((kpi) => {
           const Icon = ICON_MAP[kpi.icon] || Boxes;
           const link = KPI_LINKS[kpi.title];
@@ -233,30 +227,30 @@ export default function Dashboard() {
             <Card
               key={kpi.title}
               {...(isLink ? { to: link.to } : {})}
-              className={`bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-xs min-w-0 transition ${isLink ? "hover:border-teal-200 hover:shadow-md" : ""}`}
+              title={kpi.subtitle}
+              className={`flex min-w-0 items-center gap-3 rounded-2xl border border-slate-100 bg-white p-3 shadow-xs transition sm:p-4 ${isLink ? "hover:border-brand-200 hover:shadow-md" : ""}`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs sm:text-sm font-bold text-slate-500">{kpi.title}</p>
-                <span className={`shrink-0 rounded-xl p-2 sm:p-2.5 ${kpi.iconBg || "bg-slate-50 text-slate-600"}`}>
-                  <Icon className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2.2]" />
-                </span>
+              <span className={`hidden shrink-0 rounded-xl p-2.5 sm:block ${kpi.iconBg || "bg-slate-50 text-slate-600"}`}>
+                <Icon className="h-5 w-5 stroke-[2.2]" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-500">{kpi.title}</p>
+                <p className="text-xl font-extrabold tracking-tight text-slate-800">
+                  {kpi.title === "Ventas del Mes" ? currency.format(Number(kpi.value || 0)) : kpi.value}
+                </p>
               </div>
-              <p className="mt-2 text-xl sm:text-2xl font-extrabold text-slate-800 tracking-tight">
-                {kpi.title === "Ventas del Mes" ? currency.format(Number(kpi.value || 0)) : kpi.value}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">{kpi.subtitle}</p>
             </Card>
           );
         })}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:gap-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <SalesChart data={data?.ventas_diarias || []} />
 
         <section className={`${CARD} flex flex-col`}>
           <h2 className="text-sm font-bold text-slate-800">Estado de lotes</h2>
-          <p className="text-xs text-slate-500 mt-0.5">Según vencimiento y existencias</p>
-          <div className="relative my-auto flex h-48 w-full shrink-0 items-center justify-center">
+          <div className="flex flex-1 items-center gap-4 lg:flex-col lg:gap-2 xl:flex-row xl:gap-4">
+          <div className="relative flex h-40 w-40 shrink-0 items-center justify-center">
             {totalLotes > 0 && (
               <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <PieChart>
@@ -264,8 +258,8 @@ export default function Dashboard() {
                     data={pieData.filter((item) => item.value > 0)}
                     cx="50%"
                     cy="50%"
-                    innerRadius={55}
-                    outerRadius={75}
+                    innerRadius={50}
+                    outerRadius={70}
                     paddingAngle={totalLotes > Math.max(...pieData.map((item) => item.value)) ? 3 : 0}
                     dataKey="value"
                     stroke="none"
@@ -288,7 +282,7 @@ export default function Dashboard() {
               <p className="text-xs text-slate-500">lotes</p>
             </div>
           </div>
-          <ul className="space-y-2 border-t border-slate-100 pt-3">
+          <ul className="w-full min-w-0 space-y-2.5">
             {pieData.map((item) => (
               <li key={item.name} className="flex items-center justify-between text-xs font-medium">
                 <span className="flex items-center gap-2 text-slate-600">
@@ -299,49 +293,68 @@ export default function Dashboard() {
               </li>
             ))}
           </ul>
+          </div>
         </section>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3 lg:gap-6">
-        <section className={`${CARD} lg:col-span-2`}>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <section className={CARD}>
           <div className="flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-sm font-bold text-slate-800">
               Lotes críticos
               {estado.rojo > 0 && (
-                <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">{estado.rojo}</span>
+                <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-bold text-white">{estado.rojo}</span>
               )}
             </h2>
             {canManageStock && lotesCriticos.length > 0 && (
-              <Link to="/alertas" className="py-1 text-xs font-semibold text-teal-700 hover:underline">
-                Ver todos
-              </Link>
+              <Link to="/alertas" className="py-1 text-xs font-semibold text-brand-700 hover:underline">Ver todos</Link>
             )}
           </div>
           {lotesCriticos.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-12 text-center">
+            <div className="flex flex-col items-center gap-2 py-10 text-center">
               <CheckCircle2 className="h-8 w-8 text-emerald-500" />
               <p className="text-sm text-slate-500">No hay lotes vencidos ni agotados.</p>
             </div>
           ) : (
-            <ul className="mt-2 divide-y divide-slate-100">
-              {lotesCriticos.map((lote) => (
-                <li key={lote.id} className="flex items-center justify-between gap-3 py-3">
+            <ul className="mt-1 divide-y divide-slate-100">
+              {lotesCriticos.slice(0, 4).map((lote) => (
+                <li key={lote.id} className="flex items-center justify-between gap-3 py-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-slate-800">{lote.nombre}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {lote.id.replace("Lote: ", "")} · {lote.fecha}
-                    </p>
+                    <p className="truncate text-sm font-semibold text-slate-800" title={lote.nombre}>{lote.nombre}</p>
+                    <p className="truncate text-xs text-slate-500">{lote.id.replace("Lote: ", "")} · {lote.fecha.replace("Vence: ", "")}</p>
                   </div>
-                  <span className={`text-xs font-bold px-2.5 py-1 rounded-lg shrink-0 ${lote.badgeStyle}`}>
-                    {lote.estado}
-                  </span>
+                  <span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-bold ${lote.badgeStyle}`}>{lote.estado}</span>
                 </li>
               ))}
             </ul>
           )}
         </section>
 
-        <Link to="/clima" className={`${CARD} flex flex-col justify-between gap-4 transition hover:border-teal-200 hover:shadow-md`}>
+        <section className={CARD}>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-bold text-slate-800">Ingresos recientes</h2>
+            {canManageStock && (
+              <Link to="/inventario" className="py-1 text-xs font-semibold text-brand-700 hover:underline">Ver inventario</Link>
+            )}
+          </div>
+          {ingresos.length === 0 ? (
+            <p className="py-10 text-center text-sm text-slate-500">Todavía no se han registrado lotes.</p>
+          ) : (
+            <ul className="mt-1 divide-y divide-slate-100">
+              {ingresos.slice(0, 4).map((mov) => (
+                <li key={mov.lote} className="flex items-center justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-800" title={mov.producto}>{mov.producto}</p>
+                    <p className="truncate text-xs text-slate-500">{mov.lote} · {mov.fecha.split(" ")[0]}</p>
+                  </div>
+                  <span className="shrink-0 text-sm font-bold tabular-nums text-emerald-600">{mov.cantidad}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <Link to="/clima" className={`${CARD} flex flex-col justify-between gap-3 transition md:col-span-2 lg:col-span-1 hover:border-brand-200 hover:shadow-md`}>
           <div>
             <h2 className="text-sm font-bold text-slate-800">Clima en {weather?.ubicacion?.ciudad || "Yopal"}</h2>
             <div className="mt-4 flex items-center justify-between">
@@ -359,69 +372,10 @@ export default function Dashboard() {
             </div>
           </div>
           {weather?.recomendacion && (
-            <p className="rounded-xl bg-teal-50 px-3 py-2.5 text-xs font-medium text-teal-800">{weather.recomendacion}</p>
+            <p className="rounded-xl bg-brand-50 px-3 py-2.5 text-xs font-medium text-brand-800">{weather.recomendacion}</p>
           )}
-          <dl className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-3 text-center">
-            {[
-              { label: "Humedad", value: actual && `${actual.humedad}%`, Icon: Droplets, tone: "text-blue-500" },
-              { label: "Viento", value: actual && `${Math.round(actual.viento * 3.6)} km/h`, Icon: Wind, tone: "text-slate-400" },
-              { label: "Presión", value: actual && `${actual.presion} hPa`, Icon: Gauge, tone: "text-emerald-500" },
-            ].map(({ label, value, Icon, tone }) => (
-              <div key={label} className="flex flex-col items-center">
-                <Icon className={`h-4 w-4 mb-1 ${tone}`} />
-                <dd className="text-xs font-bold text-slate-700">{value || "—"}</dd>
-                <dt className="text-xs text-slate-500">{label}</dt>
-              </div>
-            ))}
-          </dl>
         </Link>
       </div>
-
-      <section className={CARD}>
-        <div className="flex items-center justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
-              <ArrowRightLeft className="h-4 w-4" />
-            </div>
-            <h2 className="text-sm font-bold text-slate-800">Ingresos recientes</h2>
-          </div>
-          {canManageStock && (
-            <Link to="/inventario" className="py-1 text-xs font-semibold text-teal-700 hover:underline">
-              Ver inventario
-            </Link>
-          )}
-        </div>
-        {ingresos.length === 0 ? (
-          <p className="py-8 text-center text-sm text-slate-500">Todavía no se han registrado lotes.</p>
-        ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-100 text-xs text-slate-500">
-              <tr>
-                <th className="pb-2.5 font-semibold">Insumo</th>
-                <th className="hidden pb-2.5 font-semibold sm:table-cell">Lote</th>
-                <th className="pb-2.5 text-right font-semibold">Cantidad</th>
-                <th className="pb-2.5 pl-4 text-right font-semibold">Fecha</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {ingresos.map((mov) => (
-                <tr key={mov.lote}>
-                  <td className="py-3 font-bold text-slate-800">
-                    {mov.producto}
-                    <span className="block text-xs font-normal text-slate-500 sm:hidden">{mov.lote}</span>
-                  </td>
-                  <td className="hidden py-3 text-slate-500 sm:table-cell">{mov.lote}</td>
-                  <td className="py-3 text-right font-bold tabular-nums text-emerald-600">{mov.cantidad}</td>
-                  <td className="py-3 pl-4 text-right text-xs tabular-nums text-slate-500 sm:text-sm">
-                    {mov.fecha.split(" ")[0]}
-                    <span className="hidden sm:inline"> {mov.fecha.split(" ")[1]}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
     </div>
   );
 }

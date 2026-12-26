@@ -60,13 +60,13 @@ export default function Configuracion() {
   return (
     <div className="w-full space-y-6">
       <header>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-800">Configuración</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-800">Configuración</h1>
         <p className="mt-1 text-sm text-slate-500">Apariencia y seguridad de tu cuenta de AgroNova.</p>
       </header>
 
       <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-xs">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-teal-700"><SlidersHorizontal size={19} /></span>
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-brand-700"><SlidersHorizontal size={19} /></span>
           <div>
             <h2 className="font-bold text-slate-800">Apariencia</h2>
             <p className="mt-1 text-sm text-slate-500">Elige el tema de la aplicación. Se aplica y guarda al seleccionarlo.</p>
@@ -104,10 +104,10 @@ export default function Configuracion() {
           </div>
         </div>
         <form onSubmit={changePassword} className="mt-5 grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Contraseña actual<input required autoComplete="current-password" type="password" value={passwords.actual} onChange={(event) => setPasswords((current) => ({ ...current, actual: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none focus:border-teal-500" /></label>
-          <label className="text-sm font-semibold text-slate-700">Contraseña nueva<input required minLength="8" maxLength="72" autoComplete="new-password" type="password" value={passwords.nueva} onChange={(event) => setPasswords((current) => ({ ...current, nueva: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none focus:border-teal-500" /><span className="mt-1 block text-xs font-normal text-slate-500">Usa al menos 8 caracteres.</span></label>
-          <label className="text-sm font-semibold text-slate-700">Confirmar contraseña nueva<input required minLength="8" maxLength="72" autoComplete="new-password" type="password" value={passwords.confirmar} onChange={(event) => setPasswords((current) => ({ ...current, confirmar: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none focus:border-teal-500" /></label>
-          <div className="flex justify-end sm:col-span-2"><button disabled={savingPassword} className="rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white hover:bg-teal-800 disabled:cursor-wait disabled:opacity-60">{savingPassword ? "Actualizando…" : "Actualizar contraseña"}</button></div>
+          <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Contraseña actual<input required autoComplete="current-password" type="password" value={passwords.actual} onChange={(event) => setPasswords((current) => ({ ...current, actual: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none focus:border-brand-500" /></label>
+          <label className="text-sm font-semibold text-slate-700">Contraseña nueva<input required minLength="8" maxLength="72" autoComplete="new-password" type="password" value={passwords.nueva} onChange={(event) => setPasswords((current) => ({ ...current, nueva: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none focus:border-brand-500" /><span className="mt-1 block text-xs font-normal text-slate-500">Usa al menos 8 caracteres.</span></label>
+          <label className="text-sm font-semibold text-slate-700">Confirmar contraseña nueva<input required minLength="8" maxLength="72" autoComplete="new-password" type="password" value={passwords.confirmar} onChange={(event) => setPasswords((current) => ({ ...current, confirmar: event.target.value }))} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none focus:border-brand-500" /></label>
+          <div className="flex justify-end sm:col-span-2"><button disabled={savingPassword} className="rounded-xl bg-brand-700 px-5 py-3 text-sm font-bold text-white hover:bg-brand-800 disabled:cursor-wait disabled:opacity-60">{savingPassword ? "Actualizando…" : "Actualizar contraseña"}</button></div>
         </form>
       </section>
     </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import {
+  Pencil,
   Plus,
   Search,
   Filter,
@@ -13,6 +14,7 @@ import {
 } from "lucide-react";
 import { inventarioService } from "../services/inventarioService";
 import { lotesService } from "../services/lotesService";
+import { getCurrentRole, getStoredUser } from "../utils/session";
 import { movimientosService } from "../services/movimientosService";
 import { downloadExcelHtml } from "../utils/exportReports";
 import { toast } from "react-hot-toast";
@@ -26,7 +28,7 @@ const EMPTY_INSUMO = {
 };
 
 const ESTADO_STYLES = {
-  Seguro: ["bg-teal-50 text-teal-700", "bg-teal-500"],
+  Seguro: ["bg-emerald-50 text-emerald-700", "bg-emerald-500"],
   Alerta: ["bg-amber-50 text-amber-700", "bg-amber-500"],
   "Crítico": ["bg-red-50 text-red-600", "bg-red-500"],
 };
@@ -39,6 +41,18 @@ function EstadoBadge({ estado }) {
       {estado}
     </span>
   );
+}
+
+const EMPTY_LOTE = { codigo_lote: "", cantidad_inicial: "", fecha_vencimiento: "" };
+const EMPTY_SALIDA = { id_lote: "", cantidad_retirada: "", destino: "", encargado: "" };
+
+const formatFecha = (iso) => iso.split("-").reverse().join("/");
+
+const focusField = (id) => setTimeout(() => document.getElementById(id)?.focus(), 50);
+
+// Mismo criterio que el backend: el día del vencimiento ya cuenta como vencido
+function isLoteVencido(lote) {
+  return lote.fecha_vencimiento <= new Date().toLocaleDateString("en-CA");
 }
 
 export default function Inventario() {
@@ -62,22 +76,17 @@ export default function Inventario() {
   const [loadingLotes, setLoadingLotes] = useState(false);
 
   // Estado para controlar la pestaña activa de la columna izquierda (Entradas vs Salidas)
-  const [activeTab, setActiveTab] = useState("entrada"); // Puede ser 'entrada' o 'salida'
+  const [activeTab, setActiveTab] = useState("entrada"); // Puede ser 'entrada', 'salida' o 'fecha'
 
   // Estado para el formulario de nuevo lote (Entrada)
-  const [nuevoLote, setNuevoLote] = useState({
-    codigo_lote: "",
-    cantidad_inicial: "",
-    fecha_vencimiento: "",
-  });
+  const [nuevoLote, setNuevoLote] = useState(EMPTY_LOTE);
 
   // Estado para el formulario de salida/movimiento
-  const [nuevaSalida, setNuevaSalida] = useState({
-    id_lote: "",
-    cantidad_retirada: "",
-    destino: "",
-    encargado: "",
-  });
+  const [nuevaSalida, setNuevaSalida] = useState(EMPTY_SALIDA);
+
+  // Corrección de fecha de vencimiento (solo administrador)
+  const isAdmin = getCurrentRole() === "admin";
+  const [loteFecha, setLoteFecha] = useState(null);
 
   // Cargar datos reales desde la API
   const cargarInventario = async () => {
@@ -178,6 +187,9 @@ export default function Inventario() {
     setProductoSeleccionado(producto);
     setIsLotesModalOpen(true);
     setLoadingLotes(true);
+    setLotes([]);
+    setNuevoLote(EMPTY_LOTE);
+    setNuevaSalida(EMPTY_SALIDA);
     setActiveTab("entrada"); // Reiniciar siempre a la pestaña de entradas
     try {
       const data = await lotesService.getLotesPorProducto(producto.id);
@@ -189,20 +201,72 @@ export default function Inventario() {
     }
   };
 
+  const abrirEntrada = (lote) => {
+    const vencido = isLoteVencido(lote);
+    setActiveTab("entrada");
+    setNuevoLote({ ...EMPTY_LOTE, codigo_lote: vencido ? "" : lote.codigo_lote });
+    focusField(vencido ? "codigo_lote_input" : "cantidad_entrada_input");
+  };
+
+  const abrirSalida = (lote) => {
+    setActiveTab("salida");
+    setNuevaSalida(
+      isLoteVencido(lote)
+        ? {
+            id_lote: lote.id_lote,
+            cantidad_retirada: lote.cantidad_actual,
+            destino: "Descarte por vencimiento",
+            encargado: getStoredUser()?.nombre || "",
+          }
+        : { ...EMPTY_SALIDA, id_lote: lote.id_lote },
+    );
+    focusField("cantidad_retirada_input");
+  };
+
+  const abrirCorregirFecha = (lote) => {
+    setActiveTab("fecha");
+    setLoteFecha({ id: lote.id_lote, codigo: lote.codigo_lote, actual: lote.fecha_vencimiento, fecha: lote.fecha_vencimiento });
+    focusField("corregir_fecha_input");
+  };
+
+  const handleCorregirFecha = async (e) => {
+    e.preventDefault();
+    try {
+      await lotesService.corregirVencimiento(loteFecha.id, loteFecha.fecha);
+      toast.success(`Fecha del lote ${loteFecha.codigo} corregida.`);
+      setActiveTab("entrada");
+      setLotes(await lotesService.getLotesPorProducto(productoSeleccionado.id));
+      await cargarInventario();
+      notifyInventoryUpdated();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "No se pudo corregir la fecha.");
+    }
+  };
+
+  // Si el código escrito ya existe en este insumo, la entrada suma unidades a ese lote
+  const codigoLote = nuevoLote.codigo_lote.trim().toUpperCase();
+  const loteExistente = lotes.find((l) => l.codigo_lote.toUpperCase() === codigoLote);
+  const loteExistenteVencido = Boolean(loteExistente) && isLoteVencido(loteExistente);
+
   // Función para registrar un lote desde el formulario del modal
   const handleGuardarLote = async (e) => {
     e.preventDefault();
 
     const loteData = {
-      codigo_lote: nuevoLote.codigo_lote,
+      codigo_lote: codigoLote,
       cantidad_inicial: parseInt(nuevoLote.cantidad_inicial),
       fecha_vencimiento: nuevoLote.fecha_vencimiento,
       id_producto: productoSeleccionado.id,
     };
 
     try {
-      await lotesService.crearLote(loteData);
-      toast.success("Lote registrado con éxito.");
+      if (loteExistente) {
+        await lotesService.agregarUnidades(loteExistente.id_lote, loteData.cantidad_inicial);
+        toast.success(`Unidades agregadas al lote ${loteExistente.codigo_lote}.`);
+      } else {
+        await lotesService.crearLote(loteData);
+        toast.success("Lote registrado con éxito.");
+      }
 
       setNuevoLote({
         codigo_lote: "",
@@ -218,7 +282,7 @@ export default function Inventario() {
       notifyInventoryUpdated();
     } catch (error) {
       const mensajeError =
-        error.response?.data?.detail || "Error al registrar el lote.";
+        error.response?.data?.detail || "Error al registrar la entrada.";
       toast.error(mensajeError);
     }
   };
@@ -324,11 +388,11 @@ export default function Inventario() {
   const enCritico = insumos.filter((i) => i.estado === "Crítico").length;
 
   return (
-    <div className="space-y-5 lg:space-y-6">
+    <div className="space-y-4">
       {/* Encabezado Principal */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">
             Inventario de Insumos
           </h1>
           <p className="text-sm text-slate-500 font-medium mt-0.5">
@@ -337,12 +401,12 @@ export default function Inventario() {
         </div>
         <div className="flex items-center gap-2.5">
           <button type="button" onClick={handleExport} className="flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-4 text-sm sm:flex-none font-bold text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 hover:text-slate-700 transition shadow-xs">
-            <FileSpreadsheet className="h-4 w-4 text-teal-600" />
+            <FileSpreadsheet className="h-4 w-4 text-brand-600" />
             Exportar
           </button>
           <button
             onClick={openCreate}
-            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-4 text-sm font-bold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition sm:flex-none"
+            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-4 text-sm font-bold text-white bg-brand-700 hover:bg-brand-800 rounded-xl transition sm:flex-none"
           >
             <Plus className="h-4 w-4 stroke-[2.5]" />
             Nuevo insumo
@@ -353,7 +417,7 @@ export default function Inventario() {
       {/* Mini KPIs */}
       <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
         <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-100 shadow-xs flex items-center gap-4">
-          <div className="h-10 w-10 bg-teal-50 rounded-xl hidden sm:flex items-center justify-center text-teal-600">
+          <div className="h-10 w-10 bg-brand-50 rounded-xl hidden sm:flex items-center justify-center text-brand-600">
             <Package className="h-5 w-5" />
           </div>
           <div>
@@ -400,7 +464,7 @@ export default function Inventario() {
           <input
             type="text"
             placeholder="Buscar por nombre o ID de insumo..."
-            className="w-full pl-10 pr-4 py-2 text-xs font-medium bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-teal-500 focus:bg-white text-slate-700 placeholder-slate-400 transition"
+            className="w-full pl-10 pr-4 py-2 text-xs font-medium bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-brand-500 focus:bg-white text-slate-700 placeholder-slate-400 transition"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -457,7 +521,7 @@ export default function Inventario() {
               <button type="button" onClick={() => openEdit(insumo)} className="min-h-11 rounded-xl border border-slate-200 text-sm font-bold text-slate-600">
                 Editar
               </button>
-              <button type="button" onClick={() => handleAbrirLotes(insumo)} className="min-h-11 rounded-xl bg-teal-50 text-sm font-bold text-teal-700">
+              <button type="button" onClick={() => handleAbrirLotes(insumo)} className="min-h-11 rounded-xl bg-brand-50 text-sm font-bold text-brand-700">
                 Gestionar lotes
               </button>
             </div>
@@ -489,7 +553,7 @@ export default function Inventario() {
                 <tr>
                   <td colSpan="7" className="py-12 text-center text-slate-400">
                     <div className="flex flex-col items-center justify-center gap-2">
-                      <Loader2 className="h-6 w-6 text-teal-600 animate-spin" />
+                      <Loader2 className="h-6 w-6 text-brand-600 animate-spin" />
                       <span className="text-xs font-semibold tracking-wide text-slate-500">
                         Consultando inventario real...
                       </span>
@@ -535,7 +599,7 @@ export default function Inventario() {
                       <button
                         type="button"
                         onClick={() => handleAbrirLotes(insumo)}
-                        className="text-xs font-bold text-teal-600 hover:text-teal-700 hover:underline bg-transparent border-0 cursor-pointer transition"
+                        className="text-xs font-bold text-brand-600 hover:text-brand-700 hover:underline bg-transparent border-0 cursor-pointer transition"
                       >
                         Gestionar lotes
                       </button>
@@ -580,7 +644,7 @@ export default function Inventario() {
               <button
                 onClick={() => setIsModalOpen(false)}
                 disabled={isSubmitting}
-                className="p-1 rounded-lg hover:bg-slate-200/60 text-slate-400 hover:text-slate-600 transition cursor-pointer disabled:opacity-50"
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition cursor-pointer disabled:opacity-50"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -599,7 +663,7 @@ export default function Inventario() {
                   disabled={isSubmitting}
                   value={nuevoInsumo.nombre}
                   onChange={handleInputChange}
-                  className="w-full px-3.5 py-2 text-xs font-medium bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-teal-500 focus:bg-white text-slate-700 transition"
+                  className="w-full px-3.5 py-2 text-xs font-medium bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-brand-500 focus:bg-white text-slate-700 transition"
                 />
               </div>
 
@@ -613,7 +677,7 @@ export default function Inventario() {
                     disabled={isSubmitting}
                     value={nuevoInsumo.categoria}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-teal-500 focus:bg-white text-slate-600 transition"
+                    className="w-full px-3.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-brand-500 focus:bg-white text-slate-600 transition"
                   >
                     <option value="Fertilizantes">Fertilizantes</option>
                     <option value="Semillas">Semillas</option>
@@ -631,7 +695,7 @@ export default function Inventario() {
                     disabled={isSubmitting}
                     value={nuevoInsumo.unidad_medida}
                     onChange={handleInputChange}
-                    className="w-full px-3.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-teal-500 focus:bg-white text-slate-600 transition"
+                    className="w-full px-3.5 py-2 text-xs font-semibold bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-brand-500 focus:bg-white text-slate-600 transition"
                   >
                     <option value="kg">Kilogramos (kg)</option>
                     <option value="Lts">Litros (Lts)</option>
@@ -654,7 +718,7 @@ export default function Inventario() {
                   disabled={isSubmitting}
                   value={nuevoInsumo.stock_minimo}
                   onChange={handleInputChange}
-                  className="w-full px-3.5 py-2 text-xs font-medium bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-teal-500 focus:bg-white text-slate-700 transition"
+                  className="w-full px-3.5 py-2 text-xs font-medium bg-slate-50 border border-slate-100 rounded-xl focus:outline-none focus:border-brand-500 focus:bg-white text-slate-700 transition"
                 />
               </div>
 
@@ -663,14 +727,14 @@ export default function Inventario() {
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-200/80 rounded-xl transition cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-100 rounded-xl transition cursor-pointer disabled:opacity-50"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl transition shadow-sm shadow-teal-600/20 cursor-pointer disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-xl transition shadow-sm shadow-brand-600/20 cursor-pointer disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>
@@ -711,7 +775,7 @@ export default function Inventario() {
               </div>
               <button
                 onClick={() => setIsLotesModalOpen(false)}
-                className="p-1 rounded-lg hover:bg-slate-200/60 text-slate-400 hover:text-slate-600 transition cursor-pointer"
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -722,13 +786,13 @@ export default function Inventario() {
               {/* Columna Izquierda Dinámica: Formulario de Entrada o Salida */}
               <div className="md:col-span-2 bg-slate-50/75 border border-slate-100 p-4 rounded-xl h-fit flex flex-col">
                 {/* Selector de Pestañas (Tabs) con estética de AgroTech */}
-                <div className="flex bg-slate-200/60 p-1 rounded-xl mb-4 text-xs font-bold">
+                <div className="flex bg-slate-100 p-1 rounded-xl mb-4 text-xs font-bold">
                   <button
                     type="button"
                     onClick={() => setActiveTab("entrada")}
                     className={`flex-1 py-1.5 rounded-lg transition-all text-center cursor-pointer ${
                       activeTab === "entrada"
-                        ? "bg-white text-teal-600 shadow-xs"
+                        ? "bg-white text-brand-600 shadow-xs"
                         : "text-slate-500 hover:text-slate-700"
                     }`}
                   >
@@ -751,7 +815,7 @@ export default function Inventario() {
                 {activeTab === "entrada" && (
                   <>
                     <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3 select-none">
-                      Registrar Nueva Entrada
+                      {loteExistente ? "Agregar unidades al lote" : "Registrar nueva entrada"}
                     </h3>
                     <form onSubmit={handleGuardarLote} className="space-y-3.5">
                       <div>
@@ -761,8 +825,9 @@ export default function Inventario() {
                         <input
                           type="text"
                           required
+                          id="codigo_lote_input"
                           placeholder="Ej. LOT-NPK-01"
-                          className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-500 text-slate-700 placeholder-slate-400 transition"
+                          className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-brand-500 text-slate-700 placeholder-slate-400 transition"
                           value={nuevoLote.codigo_lote}
                           onChange={(e) =>
                             setNuevoLote({
@@ -775,15 +840,15 @@ export default function Inventario() {
 
                       <div>
                         <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
-                          Cantidad Inicial ({productoSeleccionado.unidad_medida}
-                          )
+                          {loteExistente ? "Cantidad que llegó" : "Cantidad inicial"} ({productoSeleccionado.unidad_medida})
                         </label>
                         <input
+                          id="cantidad_entrada_input"
                           type="number"
                           required
                           min="1"
                           placeholder="Ej. 120"
-                          className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-500 text-slate-700 placeholder-slate-400 transition"
+                          className="w-full px-3 py-2 text-xs font-medium bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-brand-500 text-slate-700 placeholder-slate-400 transition"
                           value={nuevoLote.cantidad_inicial}
                           onChange={(e) =>
                             setNuevoLote({
@@ -794,14 +859,14 @@ export default function Inventario() {
                         />
                       </div>
 
-                      <div>
+                      {!loteExistente && <div>
                         <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">
                           Fecha de Vencimiento
                         </label>
                         <input
                           type="date"
                           required
-                          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-teal-500 text-slate-600 transition"
+                          className="w-full px-3 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-brand-500 text-slate-600 transition"
                           value={nuevoLote.fecha_vencimiento}
                           onChange={(e) =>
                             setNuevoLote({
@@ -810,16 +875,58 @@ export default function Inventario() {
                             })
                           }
                         />
-                      </div>
+                      </div>}
+
+                      {loteExistente && (
+                        <p className={`text-xs ${loteExistenteVencido ? "text-red-600" : "text-slate-500"}`}>
+                          {loteExistenteVencido
+                            ? "Este lote está vencido. Registra lo que llegó con otro código."
+                            : `Quedan ${loteExistente.cantidad_actual} y vence el ${loteExistente.fecha_vencimiento.split("-").reverse().join("/")}. Si lo que llegó vence otro día, usa un código nuevo.`}
+                        </p>
+                      )}
 
                       <button
                         type="submit"
-                        className="w-full py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition shadow-xs cursor-pointer text-center"
+                        disabled={loteExistenteVencido}
+                        className="w-full py-2 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 rounded-lg transition shadow-xs text-center disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        + Registrar Entrada
+                        {loteExistente ? "+ Agregar unidades" : "+ Registrar entrada"}
                       </button>
                     </form>
                   </>
+                )}
+
+                {/* CORREGIR FECHA DE VENCIMIENTO */}
+                {activeTab === "fecha" && loteFecha && (
+                  <form onSubmit={handleCorregirFecha} className="space-y-3.5">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                      Corregir fecha del lote {loteFecha.codigo}
+                    </h3>
+                    <div>
+                      <label htmlFor="corregir_fecha_input" className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-400">
+                        Fecha de vencimiento
+                      </label>
+                      <input
+                        id="corregir_fecha_input"
+                        type="date"
+                        required
+                        value={loteFecha.fecha}
+                        onChange={(e) => setLoteFecha({ ...loteFecha, fecha: e.target.value })}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition focus:border-brand-500 focus:outline-none"
+                      />
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      Fecha registrada: {formatFecha(loteFecha.actual)}. Úsalo solo si se digitó mal; escribe la que aparece en el empaque.
+                    </p>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => setActiveTab("entrada")} className="flex-1 rounded-lg border border-slate-200 py-2 text-xs font-bold text-slate-600 transition hover:bg-slate-100">
+                        Cancelar
+                      </button>
+                      <button type="submit" disabled={loteFecha.fecha === loteFecha.actual} className="flex-1 rounded-lg bg-brand-600 py-2 text-xs font-bold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">
+                        Guardar fecha
+                      </button>
+                    </div>
+                  </form>
                 )}
 
                 {/* PESTAÑA B: FORMULARIO DE CONSUMO/SALIDA */}
@@ -941,89 +1048,78 @@ export default function Inventario() {
 
                 {loadingLotes ? (
                   <div className="flex flex-col items-center justify-center py-12 gap-2 text-slate-400">
-                    <Loader2 className="h-5 w-5 text-teal-600 animate-spin" />
+                    <Loader2 className="h-5 w-5 text-brand-600 animate-spin" />
                     <span className="text-xs font-medium">
                       Cargando trazabilidad...
                     </span>
                   </div>
                 ) : lotes.length === 0 ? (
-                  <div className="text-center py-12 border border-dashed border-slate-200 rounded-xl bg-slate-200/10">
+                  <div className="text-center py-12 border border-dashed border-slate-200 rounded-xl bg-slate-100">
                     <p className="text-xs text-slate-400 font-medium italic">
                       No hay lotes activos ni registrados para este insumo.
                     </p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto border border-slate-100 rounded-xl shadow-xs max-h-[45vh] overflow-y-auto">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="bg-slate-50/75 border-b border-slate-100 text-xs font-bold text-slate-400 uppercase tracking-wider sticky top-0 bg-white">
-                          <th className="py-2.5 px-2 sm:px-4">Código</th>
-                          <th className="hidden py-2.5 px-2 sm:px-4 sm:table-cell">Cant. Inicial</th>
-                          <th className="py-2.5 px-2 sm:px-4 text-right">
-                            Stock Disp.
-                          </th>
-                          <th className="py-2.5 px-2 sm:px-4 text-center">Vence</th>
-                          <th className="py-2.5 px-2 sm:px-4 text-center">Acción</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-50 text-slate-600 font-medium">
-                        {lotes.map((lote) => (
-                          <tr
-                            key={lote.id_lote || lote.id}
-                            className="hover:bg-slate-50/50 transition"
-                          >
-                            <td className="py-2.5 px-2 sm:px-4 font-mono font-bold text-slate-800">
+                  <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100 md:max-h-[50vh] md:overflow-y-auto">
+                    {lotes.map((lote) => {
+                      const vencido = isLoteVencido(lote);
+                      return (
+                        <li key={lote.id_lote} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5">
+                          <div className="min-w-0">
+                            <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-800">
                               {lote.codigo_lote}
-                            </td>
-                            <td className="hidden py-2.5 px-2 sm:px-4 sm:table-cell text-slate-400">
-                              {lote.cantidad_inicial}{" "}
-                              {productoSeleccionado.unidad_medida}
-                            </td>
-                            <td className="py-2.5 px-2 sm:px-4 text-right font-bold text-slate-800">
-                              <span
-                                className={`inline-block px-2 py-0.5 rounded-md text-xs ${
-                                  lote.cantidad_actual === 0
-                                    ? "bg-red-50 text-red-500"
-                                    : "bg-teal-50 text-teal-600"
-                                }`}
-                              >
-                                {lote.cantidad_actual?.toLocaleString()}{" "}
-                                {productoSeleccionado.unidad_medida}
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-2 sm:px-4 text-center text-slate-500 text-xs">
-                              {lote.fecha_vencimiento.split("-").reverse().join("/")}
-                            </td>
-                            <td className="py-2.5 px-2 sm:px-4 text-center">
-                              {/* Atajo rápido de UX: Si hacen clic aquí, abre directo la pestaña de salida con el lote precargado */}
+                              {vencido && (
+                                <span className="rounded-md bg-red-50 px-2 py-0.5 text-xs font-bold text-red-600">Vencido</span>
+                              )}
+                              {lote.cantidad_actual === 0 && (
+                                <span className="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-700">Agotado</span>
+                              )}
+                            </p>
+                            <p className="mt-0.5 text-xs text-slate-500">
+                              Quedan <strong className="text-slate-800">{lote.cantidad_actual.toLocaleString("es-CO")}</strong> de{" "}
+                              {lote.cantidad_inicial.toLocaleString("es-CO")} {productoSeleccionado.unidad_medida}
+                            </p>
+                            <p className="flex items-center text-xs text-slate-500">
+                              Vence el {formatFecha(lote.fecha_vencimiento)}
+                              {isAdmin && (
+                                <button
+                                  type="button"
+                                  onClick={() => abrirCorregirFecha(lote)}
+                                  aria-label={`Corregir fecha del lote ${lote.codigo_lote}`}
+                                  title="Corregir fecha"
+                                  className="ml-1 grid h-8 w-8 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-brand-600"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </p>
+                          </div>
+                          <div className="flex gap-1">
+                            <button
+                              type="button"
+                              onClick={() => abrirEntrada(lote)}
+                              className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold text-brand-600 transition hover:bg-brand-50"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              {vencido ? "Nuevo lote" : "Agregar"}
+                            </button>
+                            {lote.cantidad_actual > 0 && (
                               <button
                                 type="button"
-                                disabled={lote.cantidad_actual === 0}
-                                onClick={() => {
-                                  setActiveTab("salida");
-                                  setNuevaSalida((prev) => ({
-                                    ...prev,
-                                    id_lote: lote.id_lote || lote.id,
-                                  }));
-
-                                  // ⚡ ATENCION: Foco automático al input de cantidad tras cambiar de pestaña
-                                  setTimeout(() => {
-                                    document
-                                      .getElementById("cantidad_retirada_input")
-                                      ?.focus();
-                                  }, 50);
-                                }}
-                                className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 hover:text-amber-700 bg-transparent border-0 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                                onClick={() => abrirSalida(lote)}
+                                className={`inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold transition ${
+                                  vencido ? "text-red-600 hover:bg-red-50" : "text-amber-700 hover:bg-amber-50"
+                                }`}
                               >
-                                <ArrowDownRight className="h-3 w-3" />
-                                Retirar
+                                <ArrowDownRight className="h-3.5 w-3.5" />
+                                {vencido ? "Dar de baja" : "Retirar"}
                               </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
               </div>
             </div>

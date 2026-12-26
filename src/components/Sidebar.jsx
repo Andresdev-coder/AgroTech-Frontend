@@ -113,13 +113,13 @@ export default function Sidebar({ open = false, onClose }) {
         aria-current={isActive ? "page" : undefined}
         className={`flex min-h-11 items-center justify-between px-3 lg:min-h-10 rounded-xl text-sm font-medium transition-all duration-150 ${
           isActive
-            ? "bg-teal-50 text-teal-700"
-            : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+            ? "bg-white text-brand-800 shadow-sm"
+            : "text-slate-200 hover:bg-white/10 hover:text-white"
         }`}
       >
         <div className="flex items-center gap-3">
           <Icon
-            className={`h-4.5 w-4.5 ${isActive ? "text-teal-600" : "text-slate-400"}`}
+            className={`h-4.5 w-4.5 ${isActive ? "text-brand-700" : "text-slate-300"}`}
           />
           {item.name}
         </div>
@@ -133,57 +133,57 @@ export default function Sidebar({ open = false, onClose }) {
   };
 
   return (
-    <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 shrink-0 flex-col justify-between border-r border-slate-100 bg-white p-4 shadow-xs transition-[transform,visibility] duration-200 lg:visible lg:static lg:w-64 lg:translate-x-0 ${open ? "visible translate-x-0" : "invisible -translate-x-full"}`}>
+    <aside className={`fixed inset-y-0 left-0 z-40 flex w-72 shrink-0 flex-col justify-between bg-brand-950 p-4 shadow-xs transition-[transform,visibility] duration-200 lg:visible lg:static lg:w-60 lg:translate-x-0 ${open ? "visible translate-x-0" : "invisible -translate-x-full"}`}>
       <div className="flex flex-col flex-1 overflow-y-auto no-scrollbar">
         <div className="flex items-center gap-2 px-3 py-2 mb-2">
-          <div className="h-8 w-8 rounded-lg bg-teal-500 flex items-center justify-center text-white font-bold text-lg shadow-xs">
+          <div className="h-8 w-8 rounded-lg bg-brand-500 flex items-center justify-center text-white font-bold text-lg shadow-xs">
             A
           </div>
           <div>
-            <h2 className="text-xl font-bold text-slate-800 tracking-tight leading-none">
+            <h2 className="text-xl font-bold text-white tracking-tight leading-none">
               AgroNova
             </h2>
-            <span className="text-[10px] text-teal-600 font-medium tracking-wider uppercase">
+            <span className="text-[11px] text-slate-300 font-medium tracking-wider uppercase">
               SENA ADSO
             </span>
           </div>
-          <button type="button" onClick={onClose} aria-label="Cerrar menú" className="ml-auto grid h-11 w-11 place-items-center rounded-xl text-slate-500 hover:bg-slate-50 lg:hidden">
+          <button type="button" onClick={onClose} aria-label="Cerrar menú" className="ml-auto grid h-11 w-11 place-items-center rounded-xl text-white hover:bg-white/10 lg:hidden">
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="space-y-0.5 mb-3">
-          <span className="px-3 text-xs font-bold text-slate-500 block mb-1">
+          <span className="px-3 text-xs font-semibold text-slate-300 block mb-1">
             Operaciones
           </span>
           <nav className="space-y-0.5">{operacionItems.filter((item) => canSee(item.allowedRoles)).map(renderLink)}</nav>
         </div>
 
         <div className="space-y-0.5">
-          <span className="px-3 text-xs font-bold text-slate-500 block mb-1">
+          <span className="px-3 text-xs font-semibold text-slate-300 block mb-1">
             Gestión y sistema
           </span>
           <nav className="space-y-0.5">{sistemaItems.filter((item) => canSee(item.allowedRoles)).map(renderLink)}</nav>
         </div>
       </div>
 
-      <div className="border-t border-slate-100 pt-2.5 mt-2 space-y-0.5">
+      <div className="border-t border-white/10 pt-2.5 mt-2 space-y-0.5">
         <div className="flex items-center gap-3 px-3 py-1">
-          <div className="h-8 w-8 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold text-xs shadow-inner">
+          <div className="h-8 w-8 rounded-full bg-brand-600 text-white flex items-center justify-center font-bold text-xs shadow-inner">
             {(displayName || "U").slice(0, 2).toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold text-slate-800 truncate">
+            <p className="text-xs font-semibold text-white truncate">
               {displayName}
             </p>
-            <p className="text-xs text-slate-500 truncate">{roleLabel}</p>
+            <p className="text-xs text-slate-300 truncate">{roleLabel}</p>
           </div>
         </div>
 
         <Link
           to="/login"
           onClick={handleLogout}
-          className="flex min-h-11 items-center gap-3 px-3 rounded-xl text-sm lg:min-h-10 font-medium text-red-500 hover:bg-red-50 transition-all duration-150 w-full"
+          className="flex min-h-11 items-center gap-3 px-3 rounded-xl text-sm lg:min-h-10 font-medium text-slate-200 hover:bg-white/10 hover:text-white transition-all duration-150 w-full"
         >
           <LogOut className="h-4.5 w-4.5" />
           Cerrar sesión

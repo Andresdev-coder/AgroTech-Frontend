@@ -12,6 +12,14 @@ export const lotesService = {
     }
   },
 
+  // Agregar unidades a un lote que ya existe
+  agregarUnidades: async (idLote, cantidad) =>
+    (await API.post(`/api/lotes/${idLote}/entrada`, { cantidad })).data,
+
+  // Corregir una fecha de vencimiento mal digitada (solo administrador)
+  corregirVencimiento: async (idLote, fecha) =>
+    (await API.put(`/api/lotes/${idLote}/vencimiento`, { fecha_vencimiento: fecha })).data,
+
   // Registrar un nuevo lote en el backend
   crearLote: async (loteData) => {
     try {

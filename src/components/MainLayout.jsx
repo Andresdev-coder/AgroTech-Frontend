@@ -7,15 +7,6 @@ export default function MainLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    try {
-      const preferences = JSON.parse(localStorage.getItem("agrotech:settings") || "{}");
-      document.documentElement.classList.toggle("dark", preferences.theme === "dark");
-    } catch {
-      document.documentElement.classList.remove("dark");
-    }
-  }, []);
-
-  useEffect(() => {
     if (!menuOpen) return undefined;
     const closeOnEscape = (event) => {
       if (event.key === "Escape") setMenuOpen(false);
@@ -37,7 +28,7 @@ export default function MainLayout() {
         >
           <Menu className="h-6 w-6" />
         </button>
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-teal-500 text-lg font-bold text-white">A</span>
+        <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-500 text-lg font-bold text-white">A</span>
         <span className="text-lg font-bold tracking-tight text-slate-800">AgroNova</span>
       </div>
 
@@ -46,7 +37,7 @@ export default function MainLayout() {
       )}
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
 
-      <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6 lg:p-8">
+      <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-4 sm:p-6">
         <div className="mx-auto w-full max-w-[1400px]">
           <Outlet />
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CloudRain,
   CloudSun,
@@ -50,12 +50,10 @@ export default function Clima() {
   };
   const nombreUbicacion = [ubicacion.ciudad, ubicacion.estado, ubicacion.pais === "CO" ? "Colombia" : ubicacion.pais].filter(Boolean).join(", ");
 
-  const isDay = useMemo(() => actual.icono?.endsWith("d"), [actual.icono]);
-
   if (loading) {
     return (
       <div className="h-[70vh] flex flex-col items-center justify-center gap-3">
-        <Loader2 className="h-10 w-10 animate-spin text-emerald-600" />
+        <Loader2 className="h-10 w-10 animate-spin text-brand-600" />
         <p className="text-sm font-semibold text-slate-500 animate-pulse">
           Cargando condiciones del clima...
         </p>
@@ -64,27 +62,22 @@ export default function Clima() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-800">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-800">
             Clima
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-slate-500">
-            Condiciones de Yopal para planear riego, aplicaciones y labores de campo. Se actualizan automáticamente cada 10 minutos.
+            Se actualiza cada 10 minutos.
           </p>
-        </div>
-
-        <div className="bg-white border border-slate-200/60 px-4 py-3 rounded-xl text-xs font-semibold text-slate-600 shadow-xs flex items-center gap-2">
-          <span className={`h-2 w-2 rounded-full ${isDay ? "bg-amber-500" : "bg-slate-500"}`} />
-          {nombreUbicacion}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.1fr_0.9fr]">
-        <section className="bg-gradient-to-br from-emerald-600 via-emerald-500 to-cyan-500 rounded-3xl p-6 text-white shadow-xl shadow-emerald-500/20 overflow-hidden relative">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <section className="bg-gradient-to-br from-brand-900 via-brand-700 to-brand-500 rounded-3xl p-6 text-white  overflow-hidden relative">
           <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_top_right,_white,_transparent_35%)]" />
-          <div className="relative flex flex-col gap-4">
+          <div className="relative flex h-full flex-col justify-between gap-6">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-white/80">
@@ -104,7 +97,7 @@ export default function Clima() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <div className="rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
                 <p className="text-[11px] uppercase tracking-[0.18em] text-white/70">
                   Sensación
@@ -141,7 +134,7 @@ export default function Clima() {
 
           <div className="mt-5 rounded-2xl border border-slate-100 bg-slate-50 p-5">
             <div className="flex items-center gap-3">
-              <div className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
+              <div className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-brand-600">
                 <Waves className="h-5 w-5" />
               </div>
               <p className="text-base font-bold text-slate-800">
@@ -166,7 +159,7 @@ export default function Clima() {
               </div>
               <div className="rounded-2xl bg-white p-4 border border-slate-100">
                 <div className="flex items-center gap-2 text-slate-400 text-xs font-bold uppercase tracking-[0.18em]">
-                  <Gauge className="h-4 w-4 text-emerald-500" />
+                  <Gauge className="h-4 w-4 text-brand-500" />
                   Presión
                 </div>
                 <p className="mt-2 text-2xl font-black text-slate-800">{actual.presion} hPa</p>

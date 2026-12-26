@@ -28,26 +28,24 @@ function getSubtotal(item) {
   return Number(item.cantidad) * Number(item.precio_unitario);
 }
 
-function SectionHeader({ icon, title, subtitle, action = null }) {
+function SectionHeader({ icon, title }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <div className="flex items-start gap-3">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-600">
+      <div className="flex items-center gap-3">
+        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
           {icon}
         </div>
         <div>
-          <h3 className="text-lg font-bold text-slate-800 tracking-tight">{title}</h3>
-          <p className="text-sm text-slate-500">{subtitle}</p>
+          <h3 className="text-base font-bold text-slate-800">{title}</h3>
         </div>
       </div>
-      {action}
     </div>
   );
 }
 
 function FieldLabel({ children }) {
   return (
-    <label className="mb-2 block text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">
+    <label className="mb-1 block text-xs font-semibold text-slate-600">
       {children}
     </label>
   );
@@ -505,7 +503,7 @@ export default function Ventas() {
   if (loading) {
     return (
       <div className="h-[70vh] w-full flex flex-col items-center justify-center gap-3">
-        <Loader2 className="h-10 w-10 animate-spin text-teal-600" />
+        <Loader2 className="h-10 w-10 animate-spin text-brand-600" />
         <p className="text-sm font-semibold text-slate-500 animate-pulse">
           Cargando módulo de ventas...
         </p>
@@ -514,41 +512,32 @@ export default function Ventas() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-800">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-800">
             Ventas
           </h1>
-          <p className="mt-1 max-w-3xl text-sm text-slate-500">
-            Arma la factura, confírmala e imprime el recibo.
-          </p>
         </div>
-
-        <div className="bg-white border border-slate-200/60 px-4 py-3 rounded-xl text-xs font-semibold text-slate-600 shadow-xs flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-teal-500 animate-pulse" />
-          {cart.length} items en factura
-        </div>
-      </div>
 
       <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs" role="tablist" aria-label="Secciones de ventas">
-        <button type="button" role="tab" aria-selected={activeTab === "nueva"} onClick={() => setActiveTab("nueva")} className={`rounded-lg px-4 py-2.5 text-sm font-bold transition ${activeTab === "nueva" ? "bg-teal-700 text-white shadow-sm" : "text-slate-500 hover:bg-slate-50"}`}>
+        <button type="button" role="tab" aria-selected={activeTab === "nueva"} onClick={() => setActiveTab("nueva")} className={`rounded-lg px-3 py-2 text-sm font-bold transition sm:px-4 ${activeTab === "nueva" ? "bg-brand-700 text-white shadow-sm" : "text-slate-500 hover:bg-slate-50"}`}>
           <span className="inline-flex items-center gap-2"><Plus size={15}/> Nueva venta{cart.length > 0 ? ` · ${cart.length}` : ""}</span>
         </button>
-        <button type="button" role="tab" aria-selected={activeTab === "historial"} onClick={() => setActiveTab("historial")} className={`rounded-lg px-4 py-2.5 text-sm font-bold transition ${activeTab === "historial" ? "bg-teal-700 text-white shadow-sm" : "text-slate-500 hover:bg-slate-50"}`}>
+        <button type="button" role="tab" aria-selected={activeTab === "historial"} onClick={() => setActiveTab("historial")} className={`rounded-lg px-3 py-2 text-sm font-bold transition sm:px-4 ${activeTab === "historial" ? "bg-brand-700 text-white shadow-sm" : "text-slate-500 hover:bg-slate-50"}`}>
           <span className="inline-flex items-center gap-2"><FileText size={15}/> Historial</span>
         </button>
       </div>
+      </div>
 
-      <div className={`${activeTab === "nueva" ? "grid grid-cols-1 gap-5 xl:grid-cols-[0.95fr_1.05fr]" : "hidden"}`}>
-        <section className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5">
+      <div className={`${activeTab === "nueva" ? "grid grid-cols-1 gap-4 lg:grid-cols-2" : "hidden"}`}>
+        <section className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4">
           <SectionHeader
             icon={<ArrowRightLeft className="h-5 w-5" />}
             title="Agregar a factura"
-            subtitle="Selecciona producto, lote y agrega varias líneas."
           />
 
-          <div className="mt-5 space-y-4">
+          <div className="mt-4 space-y-3">
             <div>
               <FieldLabel>Insumo / Producto</FieldLabel>
               {insumos.length > 8 && <div className="relative mb-2">
@@ -557,14 +546,14 @@ export default function Ventas() {
                   type="text"
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-brand-500 focus:bg-white"
                   placeholder="Buscar producto..."
                 />
               </div>}
               <select
                 value={selectedInsumoId}
                 onChange={handleInsumoChange}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-700 outline-none transition focus:border-brand-500 focus:bg-white"
               >
                 <option value="">-- Selecciona un producto --</option>
                 {filteredInsumos.map((insumo) => (
@@ -583,7 +572,7 @@ export default function Ventas() {
                   type="text"
                   value={lotSearch}
                   onChange={(e) => setLotSearch(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-brand-500 focus:bg-white"
                   placeholder="Buscar lote..."
                   disabled={!selectedInsumoId || loadingLotes}
                 />
@@ -592,7 +581,7 @@ export default function Ventas() {
                 value={selectedLoteId}
                 onChange={(e) => setSelectedLoteId(e.target.value)}
                 disabled={!selectedInsumoId || loadingLotes}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-700 outline-none transition focus:border-brand-500 focus:bg-white disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <option value="">
                   {loadingLotes ? "Cargando lotes..." : "-- Selecciona un lote --"}
@@ -620,7 +609,7 @@ export default function Ventas() {
                   onChange={(e) =>
                     setLine((prev) => ({ ...prev, cantidad: e.target.value }))
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-700 outline-none transition focus:border-brand-500 focus:bg-white"
                   placeholder="Ej. 10"
                 />
               </div>
@@ -637,7 +626,7 @@ export default function Ventas() {
                       precio_unitario: e.target.value,
                     }))
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-700 outline-none transition focus:border-brand-500 focus:bg-white"
                   placeholder="Ej. 25000"
                 />
               </div>
@@ -650,7 +639,7 @@ export default function Ventas() {
                   type="text"
                   value={clienteNombre}
                   onChange={(e) => setClienteNombre(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-700 outline-none transition focus:border-brand-500 focus:bg-white"
                   placeholder="Consumidor final"
                 />
               </div>
@@ -660,7 +649,7 @@ export default function Ventas() {
                   type="text"
                   value={clienteNit}
                   onChange={(e) => setClienteNit(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-700 outline-none transition focus:border-brand-500 focus:bg-white"
                   placeholder="Opcional"
                 />
               </div>
@@ -669,7 +658,7 @@ export default function Ventas() {
             <button
               type="button"
               onClick={handleAddToCart}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-teal-600 bg-teal-50 px-4 py-3 text-sm font-bold text-teal-700 transition hover:bg-teal-100"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-brand-600 bg-brand-50 px-4 py-3 text-sm font-bold text-brand-700 transition hover:bg-brand-100"
             >
               <Plus className="h-4 w-4" />
               Agregar a factura
@@ -678,12 +667,11 @@ export default function Ventas() {
         </section>
 
         <section className="space-y-5">
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4">
             <div className="flex flex-col gap-4">
               <SectionHeader
                 icon={<ReceiptText className="h-5 w-5" />}
-                title="Factura en construcción"
-                subtitle="Suma varias líneas antes de confirmar la venta."
+                title="Factura"
               />
 
 
@@ -695,7 +683,7 @@ export default function Ventas() {
                     type="text"
                     value={cartSearch}
                     onChange={(e) => setCartSearch(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500 focus:bg-white"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition focus:border-brand-500 focus:bg-white"
                     placeholder="Buscar por producto o lote..."
                   />
                 </div>
@@ -714,125 +702,50 @@ export default function Ventas() {
                     const availableForItem = getAvailableForCartItem(item);
 
                     return (
-                      <div
-                        key={item.cartKey}
-                        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-                      >
-                        <div className="flex flex-col gap-4">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-black text-slate-900">
-                                {item.producto}
-                              </p>
-                              <p className="truncate text-xs text-slate-400">
-                                {item.codigo_lote}
-                              </p>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setCart((prev) =>
-                                  prev.filter((x) => x.cartKey !== item.cartKey),
-                                )
-                              }
-                              className="inline-flex items-center justify-center gap-1 rounded-full border border-red-100 bg-red-50 px-3 py-1.5 text-[11px] font-bold text-red-600 transition hover:bg-red-100"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              Quitar
-                            </button>
-                          </div>
-
-                          <div className="grid gap-3 sm:grid-cols-3">
-                            <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
-                              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                                Cantidad
-                              </p>
-                              <input
-                                type="number"
-                                min="1"
-                                value={item.cantidad}
-                                onChange={(e) =>
-                                  updateCartItem(
-                                    item.cartKey,
-                                    "cantidad",
-                                    e.target.value,
-                                  )
-                                }
-                                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm font-black text-slate-800 outline-none focus:border-teal-500"
-                              />
-                            </div>
-                            <div className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2">
-                              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                                P. unitario
-                              </p>
-                              <input
-                                type="number"
-                                min="1"
-                                step="0.01"
-                                value={item.precio_unitario}
-                                onChange={(e) =>
-                                  updateCartItem(
-                                    item.cartKey,
-                                    "precio_unitario",
-                                    e.target.value,
-                                  )
-                                }
-                                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm font-black text-slate-800 outline-none focus:border-teal-500"
-                              />
-                            </div>
-                            <div className="rounded-xl border border-teal-100 bg-teal-50/70 px-3 py-2">
-                              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-teal-700">
-                                Subtotal
-                              </p>
-                              <p className="mt-1 text-sm font-black text-teal-700">
-                                {formatCurrency(subtotal)}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="grid gap-2 text-xs text-slate-500 sm:grid-cols-2">
-                            <p>
-                              Stock del lote:{" "}
-                              <span className="font-semibold text-slate-700">
-                                {item.stock_total_lote || "-"}
-                              </span>
-                            </p>
-                            <p>
-                              Disponible para editar:{" "}
-                              <span className="font-semibold text-slate-700">
-                                {availableForItem}
-                              </span>
-                            </p>
-                          </div>
+                      <div key={item.cartKey} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-b border-slate-100 pb-3">
+                        <div className="col-span-2 min-w-0">
+                          <p className="truncate text-sm font-bold text-slate-800">{item.producto}</p>
+                          <p className="truncate text-xs text-slate-500">
+                            {item.codigo_lote} · máximo {availableForItem}
+                          </p>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => setCart((prev) => prev.filter((x) => x.cartKey !== item.cartKey))}
+                          aria-label={`Quitar ${item.producto}`}
+                          className="grid h-10 w-10 place-items-center justify-self-end rounded-lg text-slate-500 transition hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                        <input
+                          type="number"
+                          min="1"
+                          aria-label="Cantidad"
+                          value={item.cantidad}
+                          onChange={(e) => updateCartItem(item.cartKey, "cantidad", e.target.value)}
+                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-brand-500"
+                        />
+                        <label className="flex min-w-0 items-center gap-2 text-sm text-slate-500">
+                          ×
+                          <input
+                            type="number"
+                            min="1"
+                            step="0.01"
+                            aria-label="Precio unitario"
+                            value={item.precio_unitario}
+                            onChange={(e) => updateCartItem(item.cartKey, "precio_unitario", e.target.value)}
+                            className="w-full max-w-32 rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-sm font-semibold text-slate-800 outline-none focus:border-brand-500"
+                          />
+                        </label>
+                        <p className="text-right text-sm font-bold tabular-nums text-slate-800">{formatCurrency(subtotal)}</p>
                       </div>
                     );
                   })
                 )}
               </div>
 
-              <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                      Resumen final
-                    </p>
-                    <p className="text-sm text-slate-500">
-                      Ajusta descuento e IVA antes de confirmar.
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-teal-700">
-                      Total final
-                    </p>
-                    <p className="text-3xl font-black tracking-tight text-teal-700">
-                      {formatCurrency(grandTotal)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl bg-slate-50 p-4">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <FieldLabel>Descuento %</FieldLabel>
                     <input
@@ -840,9 +753,10 @@ export default function Ventas() {
                       min="0"
                       max="100"
                       step="0.5"
+                      aria-label="Descuento en porcentaje"
                       value={discountPercent}
                       onChange={(e) => setDiscountPercent(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 outline-none transition focus:border-brand-500"
                     />
                   </div>
                   <div>
@@ -852,57 +766,54 @@ export default function Ventas() {
                       min="0"
                       max="100"
                       step="0.5"
+                      aria-label="IVA en porcentaje"
                       value={taxPercent}
                       onChange={(e) => setTaxPercent(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 outline-none transition focus:border-teal-500"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-700 outline-none transition focus:border-brand-500"
                     />
-                  </div>
-                  <div>
-                    <FieldLabel>Subtotal</FieldLabel>
-                    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-800">
-                      {formatCurrency(cartTotal)}
-                    </div>
                   </div>
                 </div>
 
-                <div className="mt-4 grid gap-2 text-sm text-slate-600 sm:grid-cols-2">
-                  <p>Descuento aplicado: {formatCurrency(discountValue)}</p>
-                  <p>IVA aplicado: {formatCurrency(taxValue)}</p>
-                  <p>Base gravable: {formatCurrency(taxableBase)}</p>
-                  <p className="font-semibold text-slate-800">
-                    Líneas listas: {cart.length}
-                  </p>
-                </div>
+                <dl className="mt-3 space-y-1 text-sm text-slate-600">
+                  <div className="flex justify-between"><dt>Subtotal</dt><dd className="tabular-nums">{formatCurrency(cartTotal)}</dd></div>
+                  {discountValue > 0 && (
+                    <div className="flex justify-between"><dt>Descuento</dt><dd className="tabular-nums">−{formatCurrency(discountValue)}</dd></div>
+                  )}
+                  <div className="flex justify-between"><dt>IVA</dt><dd className="tabular-nums">{formatCurrency(taxValue)}</dd></div>
+                  <div className="flex items-baseline justify-between border-t border-slate-200 pt-2 font-bold text-slate-800">
+                    <dt>Total</dt>
+                    <dd className="text-2xl font-extrabold tabular-nums text-brand-700">{formatCurrency(grandTotal)}</dd>
+                  </div>
+                </dl>
 
                 <button
                   type="button"
                   onClick={handleSubmitFactura}
                   disabled={submitting || cart.length === 0}
-                  className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 text-sm font-bold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white transition hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ReceiptText className="h-4 w-4" />}
                   {submitting ? "Registrando..." : "Confirmar factura"}
                 </button>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+                {lastFactura && <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                    <p className="text-xs text-slate-500">
                       Última factura
                     </p>
                     <p className="text-sm font-black text-slate-900">
-                      {lastFactura ? invoiceNumber : "Aún no has registrado ninguna"}
+                      {invoiceNumber}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={handleDownloadPdf}
-                    disabled={!lastFactura}
                     className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Download className="h-4 w-4" />
                     Imprimir recibo
                   </button>
-                </div>
+                </div>}
               </div>
             </div>
           </div>
@@ -919,7 +830,7 @@ export default function Ventas() {
             </div>
             <div className="relative w-full sm:max-w-sm">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input value={historySearch} onChange={(event) => setHistorySearch(event.target.value)} placeholder="Buscar producto, lote o vendedor" className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-teal-500" />
+              <input value={historySearch} onChange={(event) => setHistorySearch(event.target.value)} placeholder="Buscar producto, lote o vendedor" className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-brand-500" />
             </div>
           </div>
           {(() => {
